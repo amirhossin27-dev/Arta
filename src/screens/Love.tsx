@@ -5,14 +5,17 @@ import { PhotoAlbum } from '../components/photos';
 import { Chips, Empty, Segmented } from '../components/ui';
 import { dailyQuestion } from '../lib/daily';
 import { diffDays, formatDate, formatDateTime, nextAnniversary } from '../lib/date';
+import { unseenEntries } from '../lib/diary';
 import { cls, usePeople, useToday } from '../lib/hooks';
 import { useLive } from '../lib/live';
 import { heartBurst, showLove } from '../lib/love';
 import { pickRandom } from '../lib/random';
 import { alive, heartsOn, notesFor, pendingSurprises } from '../lib/stats';
 import { actions, useData, useDevice } from '../lib/store';
+import { other } from '../lib/types';
 import { nav, useUI } from '../lib/ui';
 import { Cycle } from './Cycle';
+import { Diary } from './Diary';
 import { sendHeartWithLove } from './Today';
 
 const MILESTONES = [100, 200, 365, 500, 730, 1000, 1500, 2000, 2500, 3000, 3650, 5000];
@@ -366,6 +369,9 @@ function Us() {
 
 export function Love() {
   const { loveView } = useUI();
+  const data = useData();
+  const device = useDevice();
+  const diaryNew = loveView !== 'tagebuch' && unseenEntries(data, other(device.me), device.diarySeen).size > 0;
   return (
     <section className="screen">
       <Segmented
@@ -373,10 +379,19 @@ export function Love() {
         onChange={nav.setLoveView}
         options={[
           ['wir', '💞 Wir zwei'],
+          [
+            'tagebuch',
+            <>
+              📖 Tagebuch
+              {diaryNew && <span className="seg-dot" role="img" aria-label="Neues im Tagebuch" />}
+            </>,
+          ],
           ['zyklus', '🌸 Zyklus'],
         ]}
       />
-      {loveView === 'zyklus' ? <Cycle /> : <Us />}
+      {loveView === 'wir' && <Us />}
+      {loveView === 'tagebuch' && <Diary />}
+      {loveView === 'zyklus' && <Cycle />}
     </section>
   );
 }

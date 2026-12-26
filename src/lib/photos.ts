@@ -9,10 +9,10 @@ export const CUPID_INTERVAL: Record<Exclude<PhotoFreq, 'aus'>, number> = { oft: 
 /** Lädt das Handy, das ein Foto hinzugefügt hat, es nicht hoch, springt nach dieser Zeit das andere ein. */
 export const HELP_UPLOAD_AFTER = 60 * 60_000;
 
-/** Alle noch vorhandenen Fotos, neueste zuerst. */
+/** Alle Fotos im Album, neueste zuerst – ohne die Bilder aus dem Tagebuch. */
 export function livePhotos(data: AppData): Photo[] {
   return Object.values(data.photos)
-    .filter((p) => !p.deleted)
+    .filter((p) => !p.deleted && !p.diary)
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 

@@ -8,6 +8,7 @@ import { ArcadeInvite } from './games/Invite';
 import { LoveLayer } from './components/LoveLayer';
 import { Cupid } from './components/Cupid';
 import { CrashGuard, SheetCrashed, TabCrashed } from './components/CrashGuard';
+import { DiaryEditSheet, DiaryEntrySheet, DiaryMonthSheet } from './components/diary';
 import { PhotoSheet } from './components/photos';
 import { CheerSheet, CoupleSheet, SettingsSheet, SyncSheet } from './components/sheets';
 import { StreakSheet, WeekGoalSheet } from './components/goals';
@@ -18,6 +19,7 @@ import { MemoSheet, MemosSheet } from './components/memos';
 import { StepsSheet, useStepMoments } from './components/steps';
 import { dailyLove } from './lib/daily';
 import { todayKey } from './lib/date';
+import { unseenEntries } from './lib/diary';
 import { cls, usePeople, useToday, useVisible } from './lib/hooks';
 import { useLive, useLiveStatus } from './lib/live';
 import { showLove } from './lib/love';
@@ -130,6 +132,7 @@ function useLoveMoments(onboarded: boolean) {
 function useOpenFromNotification() {
   useEffect(() => {
     const go = (tab: unknown) => {
+      if (tab === 'tagebuch') return nav.openDiary();
       if (!TABS.some((t) => t.id === tab)) return;
       if (tab === 'liebe') nav.setLoveView('wir');
       nav.setTab(tab as Tab);
@@ -197,7 +200,8 @@ export default function App() {
 
   const unread = alive(data.notes).filter((n) => n.to === device.me && !n.seen && !n.surprise).length;
   const openShopping = alive(data.shopping).filter((s) => !s.done).length;
-  const badges: Partial<Record<Tab, number>> = { liebe: unread, einkauf: openShopping };
+  const diaryNew = unseenEntries(data, other(device.me), device.diarySeen).size;
+  const badges: Partial<Record<Tab, number>> = { liebe: unread + diaryNew, einkauf: openShopping };
   const close = nav.close;
   const sheet = ui.sheet;
 
@@ -265,6 +269,9 @@ export default function App() {
         {sheet?.type === 'photo' && <PhotoSheet id={sheet.id} onClose={close} />}
         {sheet?.type === 'memos' && <MemosSheet onClose={close} />}
         {sheet?.type === 'memo' && <MemoSheet key={sheet.id ?? `neu-${sheet.template ?? ''}`} id={sheet.id} template={sheet.template} back={sheet.back} onClose={close} />}
+        {sheet?.type === 'diaryMonth' && <DiaryMonthSheet date={sheet.date} onClose={close} />}
+        {sheet?.type === 'diaryEntry' && <DiaryEntrySheet key={sheet.id} id={sheet.id} back={sheet.back} onClose={close} />}
+        {sheet?.type === 'diaryEdit' && <DiaryEditSheet key={sheet.id ?? 'neu'} id={sheet.id} kind={sheet.kind} date={sheet.date} back={sheet.back} onClose={close} />}
         {sheet?.type === 'game' && <GameScreen key={`${sheet.id}-${sheet.join ?? ''}`} id={sheet.id} join={sheet.join} onClose={close} />}
       </CrashGuard>
       {live && <ArcadeInvite />}
