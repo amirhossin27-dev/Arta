@@ -16,6 +16,7 @@ import { HealthSheet } from './components/healthSetup';
 import { CalendarSheet, EventSheet, EventsSheet } from './components/events';
 import { GesundSheet, useRoutineReminders } from './components/routines';
 import { MemoSheet, MemosSheet } from './components/memos';
+import { RecipeEditSheet } from './components/recipeEditor';
 import { StepsSheet, useStepMoments } from './components/steps';
 import { dailyLove } from './lib/daily';
 import { todayKey } from './lib/date';
@@ -252,6 +253,7 @@ export default function App() {
       <CrashGuard key={sheet?.type ?? 'zu'} fallback={() => <SheetCrashed onClose={close} />}>
         {sheet?.type === 'exercise' && <ExerciseSheet key={sheet.id} id={sheet.id} date={sheet.date} planFirst={sheet.planFirst} onClose={close} />}
         {sheet?.type === 'recipe' && <RecipeSheet key={sheet.id} id={sheet.id} date={sheet.date} onClose={close} />}
+        {sheet?.type === 'recipeEdit' && <RecipeEditSheet key={sheet.id ?? sheet.from ?? 'neu'} id={sheet.id} from={sheet.from} date={sheet.date} onClose={close} />}
         {sheet?.type === 'addMeal' && <AddMealSheet date={sheet.date} meal={sheet.meal} onClose={close} />}
         {sheet?.type === 'foodScan' && <FoodScanSheet date={sheet.date} meal={sheet.meal} onClose={close} />}
         {sheet?.type === 'sync' && <SyncSheet code={sheet.code} onClose={close} />}

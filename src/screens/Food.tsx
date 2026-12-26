@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CATEGORY_LABEL, CATEGORY_ORDER, CUISINE_LABEL, CUISINE_ORDER, MEAL_LABEL, MEAL_ORDER, RECIPES } from '../data/recipes';
 import { MealRow, RecipeCard } from '../components/food';
+import { NoRoom } from '../components/recipeEditor';
 import { Bar, Chips, Empty, ProgressRing, WeekStrip } from '../components/ui';
 import { filterRecipes, NO_FILTER, type RecipeFilter } from '../lib/cookbook';
 import { dailyRecipes } from '../lib/daily';
@@ -8,6 +9,7 @@ import { relativeDay, todayKey } from '../lib/date';
 import { guessMeal } from '../lib/foodScan';
 import { usePeople } from '../lib/hooks';
 import { burnedFor, mealsFor, sumMeals } from '../lib/stats';
+import { allRecipes, canAddRecipe, ownRecipes } from '../lib/ownRecipes';
 import { useData } from '../lib/store';
 import { nav, useUI } from '../lib/ui';
 
@@ -36,8 +38,13 @@ export function Food() {
   // Grobe Makro-Ziele: 25 % Eiweiß, 50 % Kohlenhydrate, 25 % Fett
   const macroGoal = { protein: (me.kcalGoal * 0.25) / 4, carbs: (me.kcalGoal * 0.5) / 4, fat: (me.kcalGoal * 0.25) / 9 };
 
-  const list = filterRecipes(RECIPES, filter, me.favorites);
+  const recipes = allRecipes(data);
+  const ownCount = ownRecipes(data).length;
+  const roomLeft = canAddRecipe(data);
+  const list = filterRecipes(recipes, filter, me.favorites);
   const filtered = filter.meal !== 'alle' || filter.category !== 'alle' || filter.focus !== 'alle' || filter.cuisine !== 'alle' || filter.query.trim() !== '';
+
+  const addRecipe = () => nav.open({ type: 'recipeEdit', date });
 
   return (
     <section className="screen">
@@ -147,9 +154,13 @@ export function Food() {
         <span className="section-emoji">📖</span>
         <div>
           <h2>Rezeptbuch</h2>
-          <p className="muted">{RECIPES.length} einfache, gesunde Gerichte aus aller Welt</p>
+          <p className="muted">{ownCount ? `${RECIPES.length} Gerichte von Arta, ${ownCount} von euch` : `${RECIPES.length} einfache, gesunde Gerichte aus aller Welt`}</p>
         </div>
       </div>
+      <button className="btn soft block" onClick={addRecipe} disabled={!roomLeft}>
+        + Eigenes Rezept hinzufügen
+      </button>
+      {!roomLeft && <NoRoom />}
       <input
         className="search cookbook-search"
         type="search"
@@ -163,6 +174,7 @@ export function Food() {
           onChange={(meal) => setFilter({ meal })}
           options={[
             ['alle', 'Alle'],
+            ['unsere', ownCount ? `💑 Unsere (${ownCount})` : '💑 Unsere'],
             ['favoriten', '❤️ Favoriten'],
             ['fruehstueck', 'Frühstück'],
             ['mittag', 'Mittag'],
@@ -192,7 +204,7 @@ export function Food() {
       </div>
       {filtered && (
         <p className="cookbook-count muted">
-          {list.length} von {RECIPES.length} Rezepten ·{' '}
+          {list.length} von {recipes.length} Rezepten ·{' '}
           <button className="link inline" onClick={() => setFilter(NO_FILTER)}>
             Filter zurücksetzen
           </button>
@@ -209,7 +221,11 @@ export function Food() {
         </button>
       )}
       {!list.length &&
-        (filter.meal === 'favoriten' && !me.favorites.length ? (
+        (filter.meal === 'unsere' && !ownCount ? (
+          <Empty emoji="👩‍🍳" title="Noch keine eigenen Rezepte">
+            Omas Suppe, euer Sonntagsfrühstück: Schreibt eure Lieblingsgerichte auf, dann stehen sie hier bei euch beiden.
+          </Empty>
+        ) : filter.meal === 'favoriten' && !me.favorites.length ? (
           <Empty emoji="🤍" title="Noch keine Favoriten">
             Tippe in einem Rezept auf das Herz, um es hier zu sammeln.
           </Empty>

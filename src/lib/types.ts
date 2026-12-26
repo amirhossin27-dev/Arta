@@ -1,3 +1,6 @@
+import type { Cuisine, RecipeCategory, RecipeTag } from '../data/recipes';
+import type { Nutrition } from './nutrition';
+
 export type PersonId = 'a' | 'b';
 export type MealType = 'fruehstueck' | 'mittag' | 'abend' | 'snack';
 export type Place = 'zuhause' | 'draussen' | 'zusammen';
@@ -291,6 +294,39 @@ export interface MemoItem extends Rec {
   by: PersonId;
 }
 
+/** Eine Zutat in einem eigenen Rezept – die Menge gilt für alle Portionen zusammen. */
+export interface OwnIngredient {
+  /** Eintrag im Zutaten-Katalog (siehe ingredientCatalog.ts); fehlt bei selbst geschriebenen Zutaten. */
+  ref?: string;
+  name: string;
+  /** 0 = „nach Geschmack“. */
+  qty: number;
+  unit: string;
+  /** Nährwerte dieser Menge. Fehlt, wenn ihr bei einer eigenen Zutat keine Kalorien angegeben habt. */
+  n?: Nutrition;
+}
+
+/** Ein eigenes Rezept. Es gehört euch beiden – jedes Handy darf es ändern oder löschen. */
+export interface OwnRecipe extends Rec {
+  name: string;
+  emoji: string;
+  meal: MealType;
+  minutes: number;
+  /** Für so viele Portionen gelten die Zutaten. */
+  portions: number;
+  category?: RecipeCategory;
+  cuisine?: Cuisine;
+  tags: RecipeTag[];
+  ingredients: OwnIngredient[];
+  steps: string[];
+  tip?: string;
+  /** Selbst eingetragene Nährwerte pro Portion – sonst rechnet Arta sie aus den Zutaten aus. */
+  nutrition?: Nutrition;
+  createdBy: PersonId;
+  createdAt: number;
+  editedBy: PersonId;
+}
+
 export type DiaryKind = 'schoen' | 'schwierig';
 
 /**
@@ -365,6 +401,7 @@ export interface AppData {
   photos: Record<string, Photo>;
   memos: Record<string, Memo>;
   memoItems: Record<string, MemoItem>;
+  recipes: Record<string, OwnRecipe>;
   diary: Record<string, DiaryEntry>;
   diaryReplies: Record<string, DiaryReply>;
   diaryMarks: Record<string, DiaryMark>;
@@ -390,10 +427,11 @@ export type CollectionKey =
   | 'memoItems'
   | 'diary'
   | 'diaryReplies'
-  | 'diaryMarks';
+  | 'diaryMarks'
+  | 'recipes';
 export type RecOf<K extends CollectionKey> = AppData[K][string];
 
-export const COLLECTIONS: CollectionKey[] = ['plan', 'meals', 'shopping', 'notes', 'coupons', 'moods', 'hearts', 'games', 'periods', 'cycleDays', 'loveDays', 'steps', 'routineDays', 'events', 'photos', 'memos', 'memoItems', 'diary', 'diaryReplies', 'diaryMarks'];
+export const COLLECTIONS: CollectionKey[] = ['plan', 'meals', 'shopping', 'notes', 'coupons', 'moods', 'hearts', 'games', 'periods', 'cycleDays', 'loveDays', 'steps', 'routineDays', 'events', 'photos', 'memos', 'memoItems', 'diary', 'diaryReplies', 'diaryMarks', 'recipes'];
 
 export type PopupFreq = 'oft' | 'normal' | 'selten' | 'aus';
 /** Wie oft Amor mit einem gemeinsamen Foto vorbeifliegt. */

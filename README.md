@@ -25,7 +25,8 @@ Sie läuft als **Web-App im Browser** und lässt sich wie eine normale App auf d
 
 **🥗 Essen**
 - Tägliche kcal-Bilanz (Tagesziel + Sport − Essen) mit Eiweiß, Kohlenhydraten und Fett
-- „Gerichte des Tages“ und ein Rezeptbuch mit 34 einfachen, gesunden Rezepten
+- „Gerichte des Tages“ und ein Rezeptbuch mit 135 einfachen, gesunden Rezepten
+- **Eigene Rezepte:** im Rezeptbuch anlegen, bearbeiten und löschen. Beide sehen und ändern sie, die Kalorien rechnet Arta aus den Zutaten aus (oder ihr tragt sie selbst ein). Mitgelieferte Rezepte bleiben unverändert, lassen sich über „✏️ Anpassen“ aber als eigene Kopie ändern
 - Nährwerte werden aus den Zutaten berechnet; Portionen sind umrechenbar
 - Schnell-Eintrag für Alltagsessen (Döner, Cappuccino, Pizza …) oder eigene Einträge
 - Zutaten mit einem Tipp auf die Einkaufsliste, Favoriten, kcal-Rechner

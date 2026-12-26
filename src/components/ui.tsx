@@ -1,7 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { addDays, fromKey, startOfWeek, todayKey, weekdayShort } from '../lib/date';
 import { cls } from '../lib/hooks';
+
+/** Offene Blätter, das oberste zuletzt – ein Blatt kann über einem anderen liegen (Zutat über Rezept). */
+const openSheets: symbol[] = [];
 
 export function Sheet({
   title,
@@ -14,15 +17,20 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const [me] = useState(() => Symbol('sheet'));
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
+    openSheets.push(me);
     document.body.classList.add('no-scroll');
     return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.classList.remove('no-scroll');
+      openSheets.splice(openSheets.indexOf(me), 1);
+      if (!openSheets.length) document.body.classList.remove('no-scroll');
     };
-  }, [onClose]);
+  }, [me]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && openSheets.at(-1) === me && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [me, onClose]);
 
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
@@ -181,17 +189,20 @@ export function Empty({ emoji, title, children }: { emoji: string; title: string
   );
 }
 
-export function Stepper({ value, min = 1, max = 12, onChange, label }: { value: number; min?: number; max?: number; onChange: (n: number) => void; label?: string }) {
+export function Stepper({ value, min = 1, max = 12, step = 1, onChange, label }: { value: number; min?: number; max?: number; step?: number; onChange: (n: number) => void; label?: string }) {
+  // Bei größeren Schritten auf runde Werte springen (3 → 5 → 10), auch wenn man krumm startet.
+  const less = Math.ceil(value / step) * step - step;
+  const more = Math.floor(value / step) * step + step;
   return (
     <div className="stepper">
-      <button className="icon-btn small" onClick={() => onChange(Math.max(min, value - 1))} aria-label="Weniger" disabled={value <= min}>
+      <button className="icon-btn small" onClick={() => onChange(Math.max(min, less))} aria-label="Weniger" disabled={value <= min}>
         −
       </button>
       <span className="stepper-value">
         {value}
         {label ? ` ${label}` : ''}
       </span>
-      <button className="icon-btn small" onClick={() => onChange(Math.min(max, value + 1))} aria-label="Mehr" disabled={value >= max}>
+      <button className="icon-btn small" onClick={() => onChange(Math.min(max, more))} aria-label="Mehr" disabled={value >= max}>
         +
       </button>
     </div>

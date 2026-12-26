@@ -9,6 +9,8 @@ export type LoveView = 'wir' | 'tagebuch' | 'zyklus';
 export type SheetState =
   | { type: 'exercise'; id: string; date?: string; planFirst?: boolean }
   | { type: 'recipe'; id: string; date?: string }
+  /** Eigenes Rezept ändern (`id`), aus einem mitgelieferten machen (`from`) oder neu anlegen. */
+  | { type: 'recipeEdit'; id?: string; from?: string; date?: string }
   | { type: 'addMeal'; date: string; meal: MealType }
   | { type: 'foodScan'; date: string; meal: MealType }
   | { type: 'sync'; code?: string }

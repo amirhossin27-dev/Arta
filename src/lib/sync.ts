@@ -20,10 +20,10 @@ export interface SyncPayload {
 const DATED: CollectionKey[] = ['plan', 'meals', 'moods', 'hearts', 'cycleDays', 'steps', 'routineDays'];
 const ALWAYS_FULL: CollectionKey[] = ['games', 'periods', 'loveDays', 'events', 'photos', 'memos', 'memoItems'];
 /**
- * Das Tagebuch wächst über Jahre. Im Live-Raum liegt es komplett, im verschickten Link stecken nur
- * Änderungen der letzten 120 Tage – sonst würde er irgendwann zu lang für eine Nachricht.
+ * Tagebuch und eigene Rezepte wachsen über Jahre. Im Live-Raum liegen sie komplett, im verschickten
+ * Link stecken nur Änderungen der letzten 120 Tage – sonst würde er irgendwann zu lang für eine Nachricht.
  */
-const LIVE_FULL: CollectionKey[] = ['diary', 'diaryReplies', 'diaryMarks'];
+const LIVE_FULL: CollectionKey[] = ['diary', 'diaryReplies', 'diaryMarks', 'recipes'];
 
 /** Nur relevante Daten mitschicken, damit der Stand klein (und der Link kurz) bleibt. */
 export function buildPayload(d: AppData, from: PersonId, deviceId: string, today: string, via: 'live' | 'link' = 'live'): SyncPayload {
@@ -58,6 +58,7 @@ export interface MergeStats {
   newEvents: number;
   newPhotos: number;
   newMemos: number;
+  newRecipes: number;
   newDiary: number;
   newDiaryReplies: number;
 }
@@ -68,7 +69,7 @@ function newer<T extends Rec>(local: T | undefined, remote: T): boolean {
 
 export function mergeData(local: AppData, remoteRaw: AppData, me: PersonId): { data: AppData; stats: MergeStats } {
   const remote = normalizeData(remoteRaw);
-  const stats: MergeStats = { changed: 0, newNotes: 0, newSurprises: 0, newCoupons: 0, newShopping: 0, newPlan: 0, newEvents: 0, newPhotos: 0, newMemos: 0, newDiary: 0, newDiaryReplies: 0 };
+  const stats: MergeStats = { changed: 0, newNotes: 0, newSurprises: 0, newCoupons: 0, newShopping: 0, newPlan: 0, newEvents: 0, newPhotos: 0, newMemos: 0, newDiary: 0, newDiaryReplies: 0, newRecipes: 0 };
   let maxTs = 0;
   const out: AppData = { ...local, persons: { ...local.persons } };
 
@@ -110,6 +111,7 @@ export function mergeData(local: AppData, remoteRaw: AppData, me: PersonId): { d
       if (key === 'events') stats.newEvents++;
       if (key === 'photos' && (rec as unknown as Photo).by !== me && !(rec as unknown as Photo).diary) stats.newPhotos++;
       if (key === 'memos' && (rec as unknown as { createdBy: PersonId }).createdBy !== me) stats.newMemos++;
+      if (key === 'recipes' && (rec as unknown as { createdBy: PersonId }).createdBy !== me) stats.newRecipes++;
       if (key === 'diary' && (rec as unknown as { by: PersonId }).by !== me) stats.newDiary++;
       if (key === 'diaryReplies' && (rec as unknown as { by: PersonId }).by !== me) stats.newDiaryReplies++;
     }
