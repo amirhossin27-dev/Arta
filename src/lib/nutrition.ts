@@ -1,5 +1,5 @@
-import { INGREDIENT_DB } from '../data/ingredients';
-import type { Recipe, RecipeIngredient } from '../data/recipes';
+import { INGREDIENT_DB, type Ingredient, type IngredientKey, type Unit } from '../data/ingredients';
+import type { OwnInfo, Recipe, RecipeIngredient } from '../data/recipes';
 import type { Exercise } from '../data/exercises';
 
 export interface Nutrition {
@@ -11,36 +11,49 @@ export interface Nutrition {
 
 export const ZERO: Nutrition = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
+/** Name, Regal und Ernährungsform einer Zutat – egal ob aus der Tabelle oder aus einem eigenen Rezept. */
+export function ingredientInfo(ing: RecipeIngredient): Ingredient | OwnInfo {
+  return ing.own ?? INGREDIENT_DB[ing.key as IngredientKey];
+}
+
 export function ingredientGrams(ing: RecipeIngredient): number {
   if (ing.unit === 'g' || ing.unit === 'ml') return ing.qty;
-  const per = INGREDIENT_DB[ing.key].units?.[ing.unit];
+  const per = INGREDIENT_DB[ing.key as IngredientKey].units?.[ing.unit as Unit];
   if (per === undefined) throw new Error(`Einheit ${ing.unit} für ${ing.key} unbekannt`);
   return ing.qty * per;
 }
 
-const cache = new Map<string, Nutrition>();
+// Pro Objekt statt pro ID: Ein geändertes eigenes Rezept ist ein neues Objekt und wird neu berechnet.
+const cache = new WeakMap<Recipe, Nutrition>();
 
-/** Nährwerte einer Portion, berechnet aus der Zutatenliste. */
+/** Nährwerte einer Portion, berechnet aus der Zutatenliste – oder selbst eingetragen. */
 export function recipeNutrition(recipe: Recipe): Nutrition {
-  const hit = cache.get(recipe.id);
+  if (recipe.nutrition) return recipe.nutrition;
+  const hit = cache.get(recipe);
   if (hit) return hit;
-  const sum = { ...ZERO };
+  let sum = { ...ZERO };
   for (const ing of recipe.ingredients) {
-    const db = INGREDIENT_DB[ing.key];
+    if (ing.own) {
+      if (ing.own.n) sum = addNutrition(sum, ing.own.n);
+      continue;
+    }
+    const db = INGREDIENT_DB[ing.key as IngredientKey];
     const factor = ingredientGrams(ing) / 100;
     sum.kcal += db.kcal * factor;
     sum.protein += db.protein * factor;
     sum.carbs += db.carbs * factor;
     sum.fat += db.fat * factor;
   }
-  const result = {
-    kcal: Math.round(sum.kcal / 5) * 5,
-    protein: Math.round(sum.protein),
-    carbs: Math.round(sum.carbs),
-    fat: Math.round(sum.fat),
-  };
-  cache.set(recipe.id, result);
+  const result = roundNutrition(sum);
+  cache.set(recipe, result);
   return result;
+}
+
+/** So genau, wie Richtwerte sind: kcal auf 5, der Rest auf ganze Gramm. */
+export function roundNutrition(n: Nutrition): Nutrition {
+  // Winzige Rechenreste (99,9999999) sollen nicht über das Auf- oder Abrunden entscheiden.
+  const r = (x: number) => Math.round(Math.round(x * 1e6) / 1e6);
+  return { kcal: r(n.kcal / 5) * 5, protein: r(n.protein), carbs: r(n.carbs), fat: r(n.fat) };
 }
 
 export function addNutrition(a: Nutrition, b: Nutrition): Nutrition {

@@ -1,5 +1,6 @@
-import type { MealType } from '../lib/types';
-import type { IngredientKey, Unit } from './ingredients';
+import type { Nutrition } from '../lib/nutrition';
+import type { MealType, OwnRecipe } from '../lib/types';
+import type { Ingredient, IngredientKey, Unit } from './ingredients';
 
 export type RecipeTag = 'vegetarisch' | 'vegan' | 'high-protein' | 'schnell' | 'meal-prep' | 'low-carb' | 'date-night' | 'guenstig';
 
@@ -23,10 +24,18 @@ export type RecipeCategory =
 export type Cuisine = 'deutsch' | 'italienisch' | 'mediterran' | 'orientalisch' | 'asiatisch' | 'indisch' | 'mexikanisch' | 'amerikanisch' | 'international';
 
 export interface RecipeIngredient {
-  key: IngredientKey;
+  /** Schlüssel in der Zutatentabelle – bei eigenen Rezepten steht alles Nötige in `own`. */
+  key: string;
   /** Menge für eine Portion. */
   qty: number;
-  unit: Unit;
+  unit: string;
+  own?: OwnInfo;
+}
+
+/** Was eine Zutat aus einem eigenen Rezept selbst mitbringt. */
+export interface OwnInfo extends Pick<Ingredient, 'name' | 'category' | 'pantry' | 'diet'> {
+  /** Nährwerte der Menge für eine Portion (fehlt = unbekannt). */
+  n?: Nutrition;
 }
 
 export interface Recipe {
@@ -35,12 +44,28 @@ export interface Recipe {
   emoji: string;
   meal: MealType;
   minutes: number;
-  category: RecipeCategory;
-  cuisine: Cuisine;
+  category?: RecipeCategory;
+  cuisine?: Cuisine;
   tags: RecipeTag[];
   ingredients: RecipeIngredient[];
   steps: string[];
   tip?: string;
+  /** Selbst eingetragene Nährwerte pro Portion statt der berechneten. */
+  nutrition?: Nutrition;
+  /** Euer eigenes Rezept – fehlt bei den mitgelieferten. */
+  own?: OwnRecipe;
+}
+
+/** Ein mitgeliefertes Rezept: Art, Küche und Zutaten sind immer vollständig. */
+export interface ArtaRecipe extends Recipe {
+  category: RecipeCategory;
+  cuisine: Cuisine;
+  ingredients: ArtaIngredient[];
+}
+
+export interface ArtaIngredient extends RecipeIngredient {
+  key: IngredientKey;
+  unit: Unit;
 }
 
 export const MEAL_LABEL: Record<MealType, { label: string; emoji: string }> = {
@@ -98,9 +123,9 @@ export const CUISINE_LABEL: Record<Cuisine, string> = {
 
 export const CUISINE_ORDER = Object.keys(CUISINE_LABEL) as Cuisine[];
 
-const i = (key: IngredientKey, qty: number, unit: Unit = 'g'): RecipeIngredient => ({ key, qty, unit });
+const i = (key: IngredientKey, qty: number, unit: Unit = 'g'): ArtaIngredient => ({ key, qty, unit });
 
-export const RECIPES: Recipe[] = [
+export const RECIPES: ArtaRecipe[] = [
   // ───────────── Frühstück ─────────────
   {
     id: 'overnight-oats',
@@ -3185,4 +3210,4 @@ export const RECIPES: Recipe[] = [
   },
 ];
 
-export const RECIPE_BY_ID: Record<string, Recipe> = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
+export const RECIPE_BY_ID: Record<string, ArtaRecipe> = Object.fromEntries(RECIPES.map((r) => [r.id, r]));

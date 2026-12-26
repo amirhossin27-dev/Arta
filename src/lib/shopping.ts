@@ -1,6 +1,6 @@
 import type { ShopCategory } from './types';
-import { INGREDIENT_DB } from '../data/ingredients';
 import type { Recipe } from '../data/recipes';
+import { ingredientInfo } from './nutrition';
 
 export const SHOP_CATEGORIES: { id: ShopCategory; label: string; emoji: string }[] = [
   { id: 'obst', label: 'Obst & Gemüse', emoji: '🥦' },
@@ -101,18 +101,22 @@ export function formatShopQty(qty?: number, unit?: string): string {
   return unit ? `${n} ${unit}` : n;
 }
 
+/** Einheiten, die man so auch einkauft – davon braucht man ganze. */
+const WHOLE_UNITS = ['Stück', 'Dose', 'Glas', 'Packung', 'Päckchen', 'Becher', 'Flasche', 'Würfel', 'Bund'];
+
 /** Zutaten eines Rezepts als Einkaufsartikel – Grundzutaten wie Öl oder Salz bleiben weg. */
 export function recipeToShopping(recipe: Recipe, portions: number) {
   return recipe.ingredients
-    .filter((ing) => !INGREDIENT_DB[ing.key].pantry)
+    .filter((ing) => !ingredientInfo(ing).pantry)
     .map((ing) => {
-      const db = INGREDIENT_DB[ing.key];
-      const total = ing.qty * portions;
+      const db = ingredientInfo(ing);
+      // Ein Drittel mal drei soll wieder genau die ganze Menge sein – und nicht aufgerundet werden.
+      const total = Math.round(ing.qty * portions * 1000) / 1000;
       if (ing.unit === 'g' || ing.unit === 'ml') {
         const step = total >= 100 ? 10 : 5;
         return { name: db.name, qty: Math.ceil(total / step) * step, unit: ing.unit, category: db.category };
       }
-      if (ing.unit === 'Stück') return { name: db.name, qty: Math.ceil(total), unit: 'Stück', category: db.category };
+      if (WHOLE_UNITS.includes(ing.unit)) return { name: db.name, qty: Math.ceil(total), unit: ing.unit, category: db.category };
       // EL, TL, Zehe, Scheibe, Handvoll: man kauft eine Packung – ohne Mengenangabe.
       return { name: db.name, category: db.category };
     });

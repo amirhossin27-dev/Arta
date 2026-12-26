@@ -14,6 +14,7 @@ import {
   type LoveNote,
   type MealEntry,
   type Memo,
+  type OwnRecipe,
   type Person,
   type PersonId,
   type PhotoFreq,
@@ -30,6 +31,7 @@ import { diffDays, todayKey } from './date';
 import { showLove } from './love';
 import { DEFAULT_STEP_GOAL, MAX_STEPS } from './steps';
 import { MAX_ROUTINES, routineId } from './routines';
+import { cleanRecipe, MAX_OWN_RECIPES, recipeReady, type RecipeDraft } from './ownRecipes';
 import { MAX_ITEM_TEXT, MAX_MEMO_ITEMS, MAX_MEMO_TEXT, MAX_MEMO_TITLE, MAX_MEMOS, MEMO_COLORS } from './memos';
 
 const DATA_KEY = 'arta.data.v1';
@@ -71,6 +73,7 @@ export function emptyData(): AppData {
     photos: {},
     memos: {},
     memoItems: {},
+    recipes: {},
   };
 }
 
@@ -270,6 +273,26 @@ export const actions = {
       favorites: isFav ? me.favorites.filter((f) => f !== recipeId) : [...me.favorites, recipeId],
     });
     return !isFav;
+  },
+
+  /**
+   * Legt ein eigenes Rezept an oder ändert es (mit `id`) und gibt seine ID zurück – `undefined`, wenn
+   * noch etwas fehlt oder das Rezeptbuch voll ist. Hat der Schatz es inzwischen gelöscht, ist es wieder da.
+   */
+  saveRecipe(draft: RecipeDraft, id?: string): string | undefined {
+    if (!recipeReady(draft)) return undefined;
+    const cur = id ? data.recipes[id] : undefined;
+    if (!cur && Object.values(data.recipes).filter((r) => !r.deleted).length >= MAX_OWN_RECIPES) return undefined;
+    const me = device.me;
+    const base: OwnRecipe = { ...cleanRecipe(draft), id: id ?? uid(), createdBy: cur?.createdBy ?? me, createdAt: cur?.createdAt ?? Date.now(), editedBy: me, updatedAt: 0 };
+    commitData(withRec(data, 'recipes', base));
+    return base.id;
+  },
+
+  /** Löscht ein eigenes Rezept. Schon eingetragene Mahlzeiten haben ihre Werte selbst dabei und bleiben. */
+  removeRecipe(id: string) {
+    patch('recipes', id, { deleted: true });
+    if (data.persons[device.me].favorites.includes(id)) actions.toggleFavorite(id);
   },
 
   setupCouple(input: { meName: string; meEmoji: string; partnerName: string; partnerEmoji: string; anniversary?: string }) {
