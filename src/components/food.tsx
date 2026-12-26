@@ -1,32 +1,49 @@
 import { useMemo, useState } from 'react';
-import { INGREDIENT_DB } from '../data/ingredients';
-import { CATEGORY_LABEL, CUISINE_LABEL, MEAL_LABEL, MEAL_ORDER, MEAL_SHORT, RECIPES, RECIPE_BY_ID, TAG_LABEL, type Recipe } from '../data/recipes';
+import { CATEGORY_LABEL, CUISINE_LABEL, MEAL_LABEL, MEAL_ORDER, MEAL_SHORT, TAG_LABEL, type Recipe } from '../data/recipes';
 import { celebrateMeal } from '../lib/celebrate';
 import { todayKey } from '../lib/date';
 import { defaultGrams, entryName, foodNutrition, searchFoods, stepGrams } from '../lib/foods';
 import { cls, usePeople } from '../lib/hooks';
 import { heartBurst, showLove } from '../lib/love';
-import { formatQty, recipeNutrition } from '../lib/nutrition';
+import { amountText } from '../lib/ingredientCatalog';
+import { formatQty, ingredientInfo, recipeNutrition } from '../lib/nutrition';
+import { allRecipes, canAddRecipe, findRecipe, MAX_PORTIONS, missingText, uncounted } from '../lib/ownRecipes';
 import { recipeToShopping } from '../lib/shopping';
-import { actions, type Who } from '../lib/store';
+import { actions, useData, type Who } from '../lib/store';
 import type { MealEntry, MealType } from '../lib/types';
 import { nav } from '../lib/ui';
 import { FoodList, Plate, type PlateItem } from './foodPicker';
 import { FoodScan } from './foodScan';
+import { DeleteRecipe, NoRoom, RecipeGone } from './recipeEditor';
 import { Segmented, Sheet, Stepper } from './ui';
+
+/** Ein eigenes Rezept darf auch ganz ohne Kalorienangabe sein. */
+const kcalText = (recipe: Recipe, kcal: number) => (recipe.own && !kcal ? 'ohne kcal' : `${kcal} kcal`);
 
 export function RecipeCard({ recipe, date, wide }: { recipe: Recipe; date?: string; wide?: boolean }) {
   const n = recipeNutrition(recipe);
   const { me } = usePeople();
+  const { persons } = useData();
   const fav = me.favorites.includes(recipe.id);
+  const author = recipe.own && persons[recipe.own.createdBy];
   return (
-    <button className={cls('recipe-card', wide && 'wide')} onClick={() => nav.open({ type: 'recipe', id: recipe.id, date })}>
-      <span className="recipe-emoji">{recipe.emoji}</span>
-      {fav && <span className="recipe-fav">❤️</span>}
+    <button className={cls('recipe-card', wide && 'wide', recipe.own && 'own')} onClick={() => nav.open({ type: 'recipe', id: recipe.id, date })}>
+      {author ? (
+        <span className="recipe-top-line">
+          <span className="recipe-emoji">{recipe.emoji}</span>
+          <span className="recipe-by">
+            {fav && '❤️ '}
+            {author.emoji} {author.name}
+          </span>
+        </span>
+      ) : (
+        <span className="recipe-emoji">{recipe.emoji}</span>
+      )}
+      {fav && !author && <span className="recipe-fav">❤️</span>}
       <span className="recipe-meal">{MEAL_LABEL[recipe.meal].label}</span>
       <b className="recipe-name">{recipe.name}</b>
       <span className="recipe-meta">
-        <span className="kcal-pill">{n.kcal} kcal</span>
+        <span className="kcal-pill">{kcalText(recipe, n.kcal)}</span>
         <span>⏱️ {recipe.minutes} Min</span>
       </span>
     </button>
@@ -34,10 +51,13 @@ export function RecipeCard({ recipe, date, wide }: { recipe: Recipe; date?: stri
 }
 
 export function MealRow({ entry }: { entry: MealEntry }) {
+  const data = useData();
+  // Das Rezept kann inzwischen gelöscht sein – die Mahlzeit bleibt mit ihren Werten stehen.
+  const recipe = entry.recipeId ? findRecipe(data, entry.recipeId) : undefined;
   return (
     <div className="meal-row">
       <span className="meal-emoji">{entry.emoji}</span>
-      <button className="meal-info" onClick={() => entry.recipeId && nav.open({ type: 'recipe', id: entry.recipeId, date: entry.date })} disabled={!entry.recipeId}>
+      <button className="meal-info" onClick={() => recipe && nav.open({ type: 'recipe', id: recipe.id, date: entry.date })} disabled={!recipe}>
         <b>{entry.name}</b>
         {entry.protein + entry.carbs + entry.fat > 0 && (
           <span className="muted">
@@ -60,14 +80,24 @@ function logRecipe(recipe: Recipe, date: string, meal: MealType, who: Who) {
 }
 
 export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; onClose: () => void }) {
-  const recipe = RECIPE_BY_ID[id];
+  const data = useData();
+  const recipe = findRecipe(data, id);
+  const own = recipe?.own;
   const { me } = usePeople();
-  const [portions, setPortions] = useState(2);
+  const [portions, setPortions] = useState(own?.portions ?? 2);
   const [meal, setMeal] = useState<MealType>(recipe?.meal ?? 'mittag');
-  if (!recipe) return null;
+  const [asking, setAsking] = useState(false);
+  const [full, setFull] = useState(false);
+  if (!recipe) return <RecipeGone id={id} onClose={onClose} />;
   const n = recipeNutrition(recipe);
   const fav = me.favorites.includes(recipe.id);
   const day = date && date >= todayKey() ? date : todayKey();
+
+  const remove = (ownId: string) => {
+    actions.removeRecipe(ownId);
+    onClose();
+    showLove({ emoji: '🗑️', title: 'Rezept gelöscht', text: `„${recipe.name}“ ist aus eurem Rezeptbuch verschwunden.`, tone: 'food' });
+  };
 
   const toShopping = () => {
     const items = recipeToShopping(recipe, portions);
@@ -88,8 +118,8 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
             {MEAL_LABEL[recipe.meal].emoji} {MEAL_LABEL[recipe.meal].label}
           </span>
           <span className="badge">⏱️ {recipe.minutes} Min</span>
-          <span className="badge">{CATEGORY_LABEL[recipe.category]}</span>
-          <span className="badge">{CUISINE_LABEL[recipe.cuisine]}</span>
+          {recipe.category && <span className="badge">{CATEGORY_LABEL[recipe.category]}</span>}
+          {recipe.cuisine && <span className="badge">{CUISINE_LABEL[recipe.cuisine]}</span>}
           {recipe.tags.map((t) => (
             <span key={t} className="badge soft">
               {TAG_LABEL[t]}
@@ -107,9 +137,42 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
           {fav ? '❤️' : '🤍'}
         </button>
       </div>
+
+      {asking && own ? (
+        <DeleteRecipe name={recipe.name} onKeep={() => setAsking(false)} onDelete={() => remove(own.id)} />
+      ) : own ? (
+        <div className="recipe-owner">
+          <span className="avatar">{data.persons[own.createdBy].emoji}</span>
+          <span className="grow">
+            <b>Von {data.persons[own.createdBy].name}</b>
+            <span className="muted">
+              {own.editedBy === own.createdBy ? `angelegt am ${shortDate(own.createdAt)}` : `zuletzt geändert von ${data.persons[own.editedBy].name}`}
+            </span>
+          </span>
+          <button className="btn soft small" onClick={() => nav.open({ type: 'recipeEdit', id: own.id, date })}>
+            ✏️ Bearbeiten
+          </button>
+          <button className="icon-btn small ghost" onClick={() => setAsking(true)} aria-label="Rezept löschen">
+            🗑️
+          </button>
+        </div>
+      ) : (
+        <div className="recipe-owner">
+          <span className="avatar">❤️</span>
+          <span className="grow">
+            <b>Rezept von Arta</b>
+            <span className="muted">Original bleibt erhalten</span>
+          </span>
+          <button className="btn soft small" onClick={() => (canAddRecipe(data) ? nav.open({ type: 'recipeEdit', from: recipe.id, date }) : setFull(true))}>
+            ✏️ Anpassen
+          </button>
+        </div>
+      )}
+      {full && <NoRoom />}
+
       <div className="facts food">
         <div>
-          <b>{n.kcal}</b>
+          <b>{own && !n.kcal ? '–' : n.kcal}</b>
           <span>kcal / Portion</span>
         </div>
         <div>
@@ -153,40 +216,67 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
 
       <div className="section-head">
         <h3>Zutaten</h3>
-        <Stepper value={portions} onChange={setPortions} label={portions === 1 ? 'Portion' : 'Portionen'} />
+        <Stepper value={portions} onChange={setPortions} max={MAX_PORTIONS} label={portions === 1 ? 'Portion' : 'Portionen'} />
       </div>
-      <ul className="ingredients">
-        {recipe.ingredients.map((ing) => {
-          const db = INGREDIENT_DB[ing.key];
-          return (
-            <li key={ing.key} className={cls(db.pantry && 'pantry')}>
-              <span>{db.name}</span>
-              <span className="muted">{ing.key === 'gewuerze' ? 'nach Geschmack' : formatQty(ing.qty * portions, ing.unit)}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <button className="btn soft block" onClick={toShopping}>
-        🛒 Zutaten auf die Einkaufsliste
-      </button>
-      <p className="hint">Grundzutaten wie Öl, Salz und Gewürze landen nicht auf der Liste.</p>
+      {recipe.ingredients.length > 0 ? (
+        <>
+          <ul className="ingredients">
+            {recipe.ingredients.map((ing, i) => {
+              const info = ingredientInfo(ing);
+              const total = ing.qty * portions;
+              return (
+                <li key={i} className={cls(info.pantry && 'pantry')}>
+                  <span>{info.name}</span>
+                  <span className="muted">{ing.own ? amountText(total, ing.unit) : ing.key === 'gewuerze' ? 'nach Geschmack' : formatQty(total, ing.unit)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <button className="btn soft block" onClick={toShopping}>
+            🛒 Zutaten auf die Einkaufsliste
+          </button>
+          <p className="hint">Grundzutaten wie Öl, Salz und Gewürze landen nicht auf der Liste.</p>
+        </>
+      ) : (
+        <p className="hint">Für dieses Rezept sind noch keine Zutaten eingetragen.</p>
+      )}
 
-      <h3>Zubereitung</h3>
-      <ol className="steps">
-        {recipe.steps.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ol>
+      {recipe.steps.length > 0 && (
+        <>
+          <h3>Zubereitung</h3>
+          <ol className="steps">
+            {recipe.steps.map((s, i) => (
+              <li key={i}>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
       {recipe.tip && <p className="tip">💡 {recipe.tip}</p>}
-      <p className="hint">Nährwerte sind Richtwerte pro Portion, berechnet aus den Zutaten.</p>
+      <p className="hint">{nutritionHint(recipe)}</p>
     </Sheet>
   );
+}
+
+/** „24.12.“, bei älteren Rezepten mit Jahr. */
+function shortDate(ts: number): string {
+  const d = new Date(ts);
+  const year = d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric';
+  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year });
+}
+
+function nutritionHint(recipe: Recipe): string {
+  if (recipe.nutrition) return 'Nährwerte pro Portion, von euch eingetragen.';
+  const missing = recipe.own ? uncounted(recipe.own.ingredients ?? []) : 0;
+  return `Nährwerte sind Richtwerte pro Portion, berechnet aus den Zutaten.${missing ? ` ${missingText(missing)}` : ''}`;
 }
 
 type AddTab = 'rezepte' | 'lebensmittel' | 'foto' | 'eigenes';
 
 export function AddMealSheet({ date, meal, onClose }: { date: string; meal: MealType; onClose: () => void }) {
   const { me } = usePeople();
+  const data = useData();
   const [tab, setTab] = useState<AddTab>('rezepte');
   const [who, setWho] = useState<Who>('me');
   const [query, setQuery] = useState('');
@@ -196,9 +286,9 @@ export function AddMealSheet({ date, meal, onClose }: { date: string; meal: Meal
   const q = query.trim().toLowerCase();
 
   const recipes = useMemo(() => {
-    const list = RECIPES.filter((r) => (allMeals || q ? true : r.meal === meal) && (!q || r.name.toLowerCase().includes(q)));
+    const list = allRecipes(data).filter((r) => (allMeals || q ? true : r.meal === meal) && (!q || r.name.toLowerCase().includes(q)));
     return list.sort((a, b) => Number(me.favorites.includes(b.id)) - Number(me.favorites.includes(a.id)));
-  }, [allMeals, q, meal, me.favorites]);
+  }, [allMeals, q, meal, me.favorites, data.recipes]);
   const foodHits = useMemo(() => (q ? searchFoods(q).length : 0), [q]);
 
   const done = (name: string) => {
@@ -303,7 +393,8 @@ export function AddMealSheet({ date, meal, onClose }: { date: string; meal: Meal
                       {r.name} {me.favorites.includes(r.id) && '❤️'}
                     </b>
                     <span className="muted">
-                      {n.kcal} kcal · E {n.protein} g · {r.minutes} Min
+                      {kcalText(r, n.kcal)} · E {n.protein} g · {r.minutes} Min
+                      {r.own && ` · von ${data.persons[r.own.createdBy].name}`}
                     </span>
                   </span>
                   <span className="pick-add">+</span>

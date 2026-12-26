@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RECIPES, RECIPE_BY_ID } from '../../data/recipes';
 import { filterRecipes, NO_FILTER } from '../cookbook';
 import { liveSummary } from '../live';
@@ -22,6 +22,8 @@ import {
   draftFrom,
   emptyDraft,
   findRecipe,
+  keepDraft,
+  loadDraft,
   MAX_OWN_RECIPES,
   recipeReady,
   tagConflict,
@@ -297,6 +299,35 @@ describe('Eigene Rezepte: speichern', () => {
     commitData(d);
     expect(actions.saveRecipe(soup)).toBeUndefined();
     expect(actions.saveRecipe({ ...soup, name: 'Neu' }, 'r0')).toBe('r0');
+  });
+});
+
+describe('Eigene Rezepte: angefangene Entwürfe', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('bleiben auf dem Gerät, bis sie gespeichert oder verworfen sind', () => {
+    expect(loadDraft('neu')).toBeUndefined();
+    keepDraft('neu', { draft: { ...soup, steps: ['Eins', ''] }, base: 0 });
+    keepDraft('id:x', { draft: { ...soup, name: 'Anderes' }, base: 7 });
+    expect(loadDraft('neu')?.draft.name).toBe('Rote-Linsen-Suppe');
+    expect(loadDraft('id:x')).toMatchObject({ base: 7, draft: { name: 'Anderes' } });
+    keepDraft('neu');
+    expect(loadDraft('neu')).toBeUndefined();
+    expect(loadDraft('id:x')).toBeDefined();
+  });
+
+  it('verschwinden beim Zurücksetzen der App', () => {
+    keepDraft('neu', { draft: soup, base: 0 });
+    actions.resetAll();
+    expect(loadDraft('neu')).toBeUndefined();
   });
 });
 

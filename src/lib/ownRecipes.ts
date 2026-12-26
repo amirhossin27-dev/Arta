@@ -1,8 +1,8 @@
 import { CATEGORY_LABEL, CUISINE_LABEL, MEAL_ORDER, RECIPES, RECIPE_BY_ID, TAG_LABEL, type Recipe } from '../data/recipes';
 import { catalogItem, ingredientFrom } from './ingredientCatalog';
-import { ingredientInfo, type Nutrition } from './nutrition';
+import { addNutrition, roundNutrition, ZERO, type Nutrition } from './nutrition';
 import { guessCategory } from './shopping';
-import type { AppData, MealType, OwnIngredient, OwnRecipe } from './types';
+import type { AppData, MealType, OwnIngredient, OwnRecipe, PersonId } from './types';
 
 /** Alles, was man im Formular ausfüllt. */
 export type RecipeDraft = Omit<OwnRecipe, 'id' | 'updatedAt' | 'deleted' | 'createdBy' | 'createdAt' | 'editedBy'>;
@@ -91,19 +91,23 @@ export function recipeReady(r: RecipeDraft): boolean {
   return !!r.name.trim() && (r.ingredients.length > 0 || r.steps.some((s) => s.trim()));
 }
 
+const person = (p: unknown, fallback: PersonId = 'a'): PersonId => (p === 'a' || p === 'b' ? p : fallback);
+
 const converted = new WeakMap<OwnRecipe, Recipe>();
 
 /** Ein eigenes Rezept in der Form der mitgelieferten – so funktionieren Karten, Filter und Einkaufsliste für alle gleich. */
 export function toRecipe(own: OwnRecipe): Recipe {
   const hit = converted.get(own);
   if (hit) return hit;
-  const { portions, ingredients, ...rest } = cleanRecipe(own);
+  const clean = cleanRecipe(own);
+  const { portions, ingredients, ...rest } = clean;
+  const createdBy = person(own.createdBy);
   const part = 1 / portions;
   const recipe: Recipe = {
     ...rest,
     id: own.id,
     name: rest.name || 'Rezept ohne Namen',
-    own,
+    own: { ...clean, id: own.id, updatedAt: own.updatedAt, createdBy, createdAt: own.createdAt || own.updatedAt, editedBy: person(own.editedBy, createdBy) },
     ingredients: ingredients.map((ing) => {
       const item = catalogItem(ing.ref);
       const n = ing.n && { kcal: ing.n.kcal * part, protein: ing.n.protein * part, carbs: ing.n.carbs * part, fat: ing.n.fat * part };
@@ -155,13 +159,70 @@ export function tagConflict(r: Pick<RecipeDraft, 'tags' | 'ingredients'>): strin
   })?.name;
 }
 
-/** So viele Zutaten haben keine Kalorienangabe und fehlen deshalb in der Summe. */
-export function uncounted(r: Recipe | RecipeDraft): number {
-  if (r.nutrition) return 0;
-  return r.ingredients.filter((ing) => ('key' in ing ? ing.own && !ing.own.n : !ing.n)).length;
+/** Nährwerte pro Portion, solange das Rezept noch im Formular steht. */
+export function draftNutrition(r: RecipeDraft): Nutrition {
+  if (r.nutrition) return r.nutrition;
+  const sum = r.ingredients.reduce((s, ing) => (ing.n ? addNutrition(s, ing.n) : s), { ...ZERO });
+  return roundNutrition({ kcal: sum.kcal / r.portions, protein: sum.protein / r.portions, carbs: sum.carbs / r.portions, fat: sum.fat / r.portions });
 }
 
-/** Name einer Rezept-Zutat (Kurzform für Listen). */
-export const ingredientName = (ing: Recipe['ingredients'][number]) => ingredientInfo(ing).name;
+/** So viele Zutaten haben keine Kalorienangabe und fehlen deshalb in der Summe. */
+export const uncounted = (ingredients: readonly OwnIngredient[]) => ingredients.filter((ing) => !ing.n).length;
+
+export const missingText = (n: number) => (n === 1 ? 'Eine Zutat ohne Kalorienangabe ist nicht mitgerechnet.' : `${n} Zutaten ohne Kalorienangabe sind nicht mitgerechnet.`);
+
+export const canAddRecipe = (d: Pick<AppData, 'recipes'>) => ownRecipes(d).length < MAX_OWN_RECIPES;
+
+export const sameRecipe = (a: RecipeDraft, b: RecipeDraft) => JSON.stringify(cleanRecipe(a)) === JSON.stringify(cleanRecipe(b));
+
+// ───── Angefangene Rezepte ─────
+
+/**
+ * Handys beenden Apps im Hintergrund, z. B. wenn man zwischendurch ein Rezept im Browser nachliest.
+ * Was im Formular steht, liegt deshalb bis zum Speichern auf dem Gerät (nicht im Sync).
+ */
+const DRAFT_KEY = 'arta.recipeDraft.v1';
+
+export interface StoredDraft {
+  draft: RecipeDraft;
+  /** Stand des Rezepts, auf dem die Änderungen aufbauen. */
+  base: number;
+}
+
+function readDrafts(): Record<string, StoredDraft> {
+  try {
+    const raw = JSON.parse(globalThis.localStorage?.getItem(DRAFT_KEY) ?? '{}') as unknown;
+    return raw && typeof raw === 'object' ? (raw as Record<string, StoredDraft>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function loadDraft(key: string): StoredDraft | undefined {
+  const hit = readDrafts()[key];
+  return hit?.draft ? { draft: cleanRecipe(hit.draft), base: hit.base } : undefined;
+}
+
+/** Merkt sich den Stand im Formular – ohne `stored` wird er vergessen. */
+export function keepDraft(key: string, stored?: StoredDraft) {
+  try {
+    const all = readDrafts();
+    if (!stored && !all[key]) return;
+    if (stored) all[key] = stored;
+    else delete all[key];
+    if (Object.keys(all).length) globalThis.localStorage?.setItem(DRAFT_KEY, JSON.stringify(all));
+    else globalThis.localStorage?.removeItem(DRAFT_KEY);
+  } catch {
+    // Speicher voll oder gesperrt – dann gibt es eben keinen Entwurf.
+  }
+}
+
+export function forgetDrafts() {
+  try {
+    globalThis.localStorage?.removeItem(DRAFT_KEY);
+  } catch {
+    // siehe oben
+  }
+}
 
 export const recipesText = (n: number) => `${n} neue${n === 1 ? 's Rezept' : ' Rezepte'} 📖`;

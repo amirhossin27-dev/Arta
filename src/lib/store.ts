@@ -31,7 +31,7 @@ import { diffDays, todayKey } from './date';
 import { showLove } from './love';
 import { DEFAULT_STEP_GOAL, MAX_STEPS } from './steps';
 import { MAX_ROUTINES, routineId } from './routines';
-import { cleanRecipe, MAX_OWN_RECIPES, recipeReady, type RecipeDraft } from './ownRecipes';
+import { cleanRecipe, forgetDrafts, MAX_OWN_RECIPES, recipeReady, type RecipeDraft } from './ownRecipes';
 import { MAX_ITEM_TEXT, MAX_MEMO_ITEMS, MAX_MEMO_TEXT, MAX_MEMO_TITLE, MAX_MEMOS, MEMO_COLORS } from './memos';
 
 const DATA_KEY = 'arta.data.v1';
@@ -291,7 +291,7 @@ export const actions = {
 
   /** Löscht ein eigenes Rezept. Schon eingetragene Mahlzeiten haben ihre Werte selbst dabei und bleiben. */
   removeRecipe(id: string) {
-    patch('recipes', id, { deleted: true });
+    patch('recipes', id, { deleted: true, editedBy: device.me });
     if (data.persons[device.me].favorites.includes(id)) actions.toggleFavorite(id);
   },
 
@@ -791,6 +791,7 @@ export const actions = {
   },
 
   resetAll() {
+    forgetDrafts();
     commitData(emptyData());
     commitDevice({ ...defaultDevice(), deviceId: device.deviceId });
   },
