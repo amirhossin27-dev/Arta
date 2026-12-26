@@ -142,11 +142,12 @@ async function syncOnce(): Promise<boolean> {
   // Mit einem frisch angekommenen Foto vom Schatz kommt Amor gleich vorbei.
   const newest = fresh
     .map((id) => getData().photos[id])
-    .filter((p) => p && p.by !== me && Date.now() - p.createdAt < 2 * 86_400_000)
+    .filter((p) => p && !p.diary && p.by !== me && Date.now() - p.createdAt < 2 * 86_400_000)
     .sort((a, b) => b.createdAt - a.createdAt)[0];
   if (newest && (getDevice().photoFreq ?? 'normal') !== 'aus') {
     const name = getData().persons[newest.by].name;
-    requestCupid({ id: newest.id, label: fresh.length > 1 ? `${fresh.length} neue Fotos von ${name} 💞` : `Neues Foto von ${name} 💞` });
+    const count = fresh.filter((id) => !getData().photos[id]?.diary).length;
+    requestCupid({ id: newest.id, label: count > 1 ? `${count} neue Fotos von ${name} 💞` : `Neues Foto von ${name} 💞` });
   }
   return missing > 0;
 }

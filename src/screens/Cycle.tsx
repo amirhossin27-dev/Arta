@@ -38,16 +38,13 @@ import {
   type Fertility,
   type TtcStatus,
 } from '../lib/cycle';
-import { addDays, diffDays, formatDate, formatLong, formatShort, fromKey, relativeDay, toKey, weekdayShort } from '../lib/date';
+import { addDays, diffDays, formatDate, formatLong, formatMonth, formatShort, fromKey, monthDays, relativeDay, shiftMonth, WEEK_HEAD, weekdayShort } from '../lib/date';
 import { cls, useToday } from '../lib/hooks';
 import { heartBurst, showLove } from '../lib/love';
 import { pickRandom, pickSeeded, seededShuffle } from '../lib/random';
 import { actions, getData, useData, useDevice } from '../lib/store';
 import { other, type Flow, type PersonId, type TestResult } from '../lib/types';
 import { nav } from '../lib/ui';
-
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const WEEK_HEAD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 /** Namen aus Sicht dieses Handys: Person mit Zyklus und ihr Gegenüber. */
 function useCycleNames(c: CycleData) {
@@ -712,20 +709,6 @@ function LoveCard({ c }: { c: CycleData }) {
 
 // ───────────────────────── Kalender ─────────────────────────
 
-function monthDays(month: string): (string | null)[] {
-  const first = fromKey(month);
-  const offset = (first.getDay() + 6) % 7;
-  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const cells: (string | null)[] = Array.from({ length: offset }, () => null);
-  for (let d = 1; d <= count; d++) cells.push(toKey(new Date(first.getFullYear(), first.getMonth(), d)));
-  return cells;
-}
-
-function shiftMonth(month: string, n: number): string {
-  const d = fromKey(month);
-  return toKey(new Date(d.getFullYear(), d.getMonth() + n, 1));
-}
-
 function DayDetail({ c, date }: { c: CycleData; date: string }) {
   const { isOwner, names } = useCycleNames(c);
   const info = dayInfo(c, date);
@@ -812,7 +795,6 @@ function CalendarCard({ c }: { c: CycleData }) {
   const [month, setMonth] = useState(() => c.today.slice(0, 8) + '01');
   const [selected, setSelected] = useState(c.today);
   const cells = monthDays(month);
-  const m = fromKey(month);
 
   return (
     <div className="card cal-card">
@@ -820,9 +802,7 @@ function CalendarCard({ c }: { c: CycleData }) {
         <button className="icon-btn small" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Voriger Monat">
           ‹
         </button>
-        <b>
-          {MONTHS[m.getMonth()]} {m.getFullYear()}
-        </b>
+        <b>{formatMonth(month)}</b>
         <button className="icon-btn small" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Nächster Monat">
           ›
         </button>

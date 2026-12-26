@@ -256,6 +256,8 @@ export interface Photo extends Rec {
   caption?: string;
   /** Das Bild liegt im Live-Raum bereit – das andere Handy kann es jetzt holen. */
   ready?: boolean;
+  /** Gehört zu einem Tagebuch-Eintrag – taucht weder im Album noch bei Amor auf. */
+  diary?: boolean;
 }
 
 export type MemoColor = 'gelb' | 'rosa' | 'mint' | 'himmel' | 'lila' | 'pfirsich';
@@ -289,6 +291,59 @@ export interface MemoItem extends Rec {
   by: PersonId;
 }
 
+export type DiaryKind = 'schoen' | 'schwierig';
+
+/**
+ * Ein Eintrag im Beziehungstagebuch. Lesen dürfen ihn immer beide, ändern und löschen nur das Handy,
+ * das ihn geschrieben hat. Was das andere Handy beiträgt, steht in eigenen Datensätzen
+ * (`diaryReplies`, `diaryMarks`) – so überschreibt beim Sync keiner den anderen.
+ */
+export interface DiaryEntry extends Rec {
+  by: PersonId;
+  /** Der Tag, um den es geht (YYYY-MM-DD) – nicht unbedingt der, an dem er geschrieben wurde. */
+  date: string;
+  kind: DiaryKind;
+  title: string;
+  text: string;
+  /** IDs aus FEELINGS (lib/diary.ts). */
+  feelings: string[];
+  /** Nur bei Schwierigem: „Was würde dir helfen?“ */
+  help?: string;
+  /** ID in `photos` (dort mit `diary: true`). */
+  photo?: string;
+  createdAt: number;
+}
+
+/** Eine Antwort auf einen Tagebuch-Eintrag. */
+export interface DiaryReply extends Rec {
+  entryId: string;
+  by: PersonId;
+  text: string;
+  createdAt: number;
+}
+
+/** Herz und „Geklärt“ einer Person an einem Eintrag (ID `${entryId}-${personId}`). */
+export interface DiaryMark extends Rec {
+  entryId: string;
+  by: PersonId;
+  heart?: boolean;
+  resolved?: boolean;
+  /** Wann diese Person „Geklärt“ zuletzt gesetzt oder zurückgenommen hat – der neuere Stand von euch beiden gilt. */
+  resolvedAt?: number;
+}
+
+/** Angefangener, noch nicht gespeicherter Tagebuch-Eintrag. Bleibt auf dem Gerät. */
+export interface DiaryDraft {
+  /** Gesetzt, wenn ein vorhandener Eintrag bearbeitet wird. */
+  id?: string;
+  date: string;
+  kind: DiaryKind;
+  title: string;
+  text: string;
+  feelings: string[];
+  help: string;
+}
+
 export interface AppData {
   v: 1;
   persons: Record<PersonId, Person>;
@@ -310,6 +365,9 @@ export interface AppData {
   photos: Record<string, Photo>;
   memos: Record<string, Memo>;
   memoItems: Record<string, MemoItem>;
+  diary: Record<string, DiaryEntry>;
+  diaryReplies: Record<string, DiaryReply>;
+  diaryMarks: Record<string, DiaryMark>;
 }
 
 export type CollectionKey =
@@ -329,10 +387,13 @@ export type CollectionKey =
   | 'events'
   | 'photos'
   | 'memos'
-  | 'memoItems';
+  | 'memoItems'
+  | 'diary'
+  | 'diaryReplies'
+  | 'diaryMarks';
 export type RecOf<K extends CollectionKey> = AppData[K][string];
 
-export const COLLECTIONS: CollectionKey[] = ['plan', 'meals', 'shopping', 'notes', 'coupons', 'moods', 'hearts', 'games', 'periods', 'cycleDays', 'loveDays', 'steps', 'routineDays', 'events', 'photos', 'memos', 'memoItems'];
+export const COLLECTIONS: CollectionKey[] = ['plan', 'meals', 'shopping', 'notes', 'coupons', 'moods', 'hearts', 'games', 'periods', 'cycleDays', 'loveDays', 'steps', 'routineDays', 'events', 'photos', 'memos', 'memoItems', 'diary', 'diaryReplies', 'diaryMarks'];
 
 export type PopupFreq = 'oft' | 'normal' | 'selten' | 'aus';
 /** Wie oft Amor mit einem gemeinsamen Foto vorbeifliegt. */
@@ -358,6 +419,10 @@ export interface DeviceState {
   live?: LiveRoom;
   /** Notizen: bis zu welcher Änderung (Zeitstempel) hast du sie gesehen? Für das „neu“ bei Änderungen vom Schatz. */
   memosSeen?: Record<string, number>;
+  /** Tagebuch: bis zu welcher Änderung vom Schatz (Zeitstempel) hast du es gesehen? */
+  diarySeen?: number;
+  /** Angefangener Tagebuch-Eintrag – überlebt ein versehentliches Schließen. */
+  diaryDraft?: DiaryDraft;
 }
 
 /**

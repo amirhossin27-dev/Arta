@@ -67,6 +67,33 @@ export function formatDate(key: string): string {
   return `${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** Wochentage als Kopfzeile eines Monatskalenders (Montag zuerst). */
+export const WEEK_HEAD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+/** Erster Tag des Monats, in dem `key` liegt. */
+export const startOfMonth = (key: string) => `${key.slice(0, 8)}01`;
+
+/** Alle Tage eines Monats, vorne aufgefüllt mit `null`, damit der 1. unter seinem Wochentag steht. */
+export function monthDays(month: string): (string | null)[] {
+  const first = fromKey(month);
+  const offset = (first.getDay() + 6) % 7;
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const cells: (string | null)[] = Array.from({ length: offset }, () => null);
+  for (let d = 1; d <= count; d++) cells.push(toKey(new Date(first.getFullYear(), first.getMonth(), d)));
+  return cells;
+}
+
+export function shiftMonth(month: string, n: number): string {
+  const d = fromKey(month);
+  return toKey(new Date(d.getFullYear(), d.getMonth() + n, 1));
+}
+
+/** „Dezember 2026“ */
+export function formatMonth(key: string): string {
+  const d = fromKey(key);
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function relativeDay(key: string, today = todayKey()): string {
   const diff = diffDays(today, key);
   if (diff === 0) return 'Heute';
