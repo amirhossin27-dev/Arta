@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { todayKey } from './date';
 import { applyCalNode, CAL_FEED_PREFIX, clearCal, isCal, saveFeedFp } from './calendar';
 import { applyHealthNode, clearHealth, isHealth } from './health';
+import { diaryNews } from './diary';
 import { LIVE_DB_URL } from './liveConfig';
 import { heartBurst, showLove } from './love';
 import { memosText } from './memos';
@@ -381,7 +382,7 @@ function announce(name: string, stats: MergeStats, hearts: number) {
   // Im Hintergrund sieht niemand die Einblendung – also bis zur Rückkehr in die App aufheben.
   if (document.visibilityState === 'hidden') return whenVisible(() => announce(name, stats, hearts));
   if (hearts) heartBurst(undefined, '❤️', Math.min(hearts * 4, 20));
-  const acc = announced ?? { name, hearts: 0, stats: { changed: 0, newNotes: 0, newSurprises: 0, newCoupons: 0, newShopping: 0, newPlan: 0, newEvents: 0, newPhotos: 0, newMemos: 0, newRecipes: 0 } };
+  const acc = announced ?? { name, hearts: 0, stats: { changed: 0, newNotes: 0, newSurprises: 0, newCoupons: 0, newShopping: 0, newPlan: 0, newEvents: 0, newPhotos: 0, newMemos: 0, newDiary: 0, newDiaryReplies: 0, newRecipes: 0 } };
   for (const k of Object.keys(acc.stats) as (keyof MergeStats)[]) acc.stats[k] += stats[k];
   acc.hearts += hearts;
   announced = acc;
@@ -414,6 +415,7 @@ export function liveSummary(stats: MergeStats): string {
   if (stats.newPhotos) parts.push(`${stats.newPhotos} neue${stats.newPhotos === 1 ? 's Foto' : ' Fotos'} 📸`);
   if (stats.newMemos) parts.push(memosText(stats.newMemos));
   if (stats.newRecipes) parts.push(recipesText(stats.newRecipes));
+  parts.push(...diaryNews(stats.newDiary, stats.newDiaryReplies));
   return parts.join(' · ');
 }
 

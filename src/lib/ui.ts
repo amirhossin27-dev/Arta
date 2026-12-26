@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import type { GameId } from '../games/registry';
 import { todayKey } from './date';
-import type { MealType } from './types';
+import type { DiaryKind, MealType } from './types';
 
 export type Tab = 'heute' | 'sport' | 'essen' | 'einkauf' | 'liebe' | 'spiele';
-export type LoveView = 'wir' | 'zyklus';
+export type LoveView = 'wir' | 'tagebuch' | 'zyklus';
 
 export type SheetState =
   | { type: 'exercise'; id: string; date?: string; planFirst?: boolean }
@@ -30,6 +30,12 @@ export type SheetState =
   | { type: 'memos' }
   /** Notiz öffnen (`id`) oder neu anlegen (aus `template`); `back`: danach wieder zur Notizliste. */
   | { type: 'memo'; id?: string; template?: string; back?: boolean }
+  /** Tagebuch: ein ganzer Monat, `date` ist der ausgewählte Tag. */
+  | { type: 'diaryMonth'; date?: string }
+  /** Tagebuch-Eintrag ansehen; `back`: danach wieder zum Monat mit diesem Tag. */
+  | { type: 'diaryEntry'; id: string; back?: string }
+  /** Tagebuch-Eintrag schreiben oder (mit `id`) bearbeiten. */
+  | { type: 'diaryEdit'; id?: string; kind?: DiaryKind; date?: string; back?: string }
   | { type: 'game'; id: GameId; join?: string };
 
 interface UIState {
@@ -96,6 +102,11 @@ export const nav = {
   },
   setLoveView(loveView: LoveView) {
     set({ loveView });
+  },
+  /** Direkt ins Beziehungstagebuch unter „Liebe“ springen. */
+  openDiary() {
+    set({ loveView: 'tagebuch' });
+    nav.setTab('liebe');
   },
   /** Direkt in den Periodenkalender unter „Liebe“ springen. */
   openCycle() {

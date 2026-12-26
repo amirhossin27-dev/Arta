@@ -13,12 +13,13 @@ import {
   setKeepAliveHidden,
 } from './live';
 import { PUSH_RELAY_URL } from './liveConfig';
+import { DIARY_KINDS, entryText, freshDiary } from './diary';
 import { extraDays, freshEvents, nextStart, whenText } from './events';
 import { memoLabel } from './memos';
 import { heartsOn } from './stats';
 import { actions, getData, getDevice, onSent, subscribe, type Sent } from './store';
 import { fromB64Url, toB64Url } from './sync';
-import { other, type AppData, type CalEvent, type Coupon, type LoveNote, type Memo, type PersonId } from './types';
+import { other, type AppData, type CalEvent, type Coupon, type DiaryEntry, type DiaryReply, type LoveNote, type Memo, type PersonId } from './types';
 import { buildRelayRequest, generateVapidKeys, type PushMessage, type PushTarget, type VapidKeys } from './webpush';
 
 /**
@@ -65,6 +66,20 @@ export function eventMessage(e: CalEvent, from: string, today = todayKey()): Pus
 /** `label`: Titel der Notiz (oder ihre erste Zeile), siehe memoLabel. */
 export function memoMessage(m: Memo, from: string, label: string): PushMessage {
   return { title: `📝 Neue Notiz von ${from}`, body: `${m.emoji} ${label}`, tag: `memo-${m.id}`, tab: 'heute' };
+}
+
+/**
+ * Neuer Tagebuch-Eintrag. Bei Schwierigem steht bewusst nicht dabei, worum es geht –
+ * die Mitteilung liegt offen auf dem Sperrbildschirm.
+ */
+export function diaryMessage(e: DiaryEntry, from: string): PushMessage {
+  const body = e.kind === 'schoen' ? `${DIARY_KINDS.schoen.emoji} ${entryText(e).head}` : 'Lies es, wenn du einen ruhigen Moment hast. 💙';
+  return { title: `📖 ${from} hat ins Tagebuch geschrieben`, body, tag: `diary-${e.id}`, tab: 'tagebuch' };
+}
+
+export function diaryReplyMessage(r: DiaryReply, e: DiaryEntry, from: string): PushMessage {
+  const body = e.kind === 'schoen' ? r.text : 'Schau mal in euer Tagebuch. 💙';
+  return { title: `💬 ${from} hat im Tagebuch geantwortet`, body, tag: `diary-reply-${e.id}`, tab: 'tagebuch' };
 }
 
 export function inviteMessage(game: { name: string; emoji: string }, from: string, id: string): PushMessage {
@@ -398,6 +413,10 @@ function onOutgoing(sent: Sent) {
     void sendToPartner(eventMessage(sent.event, me), 2 * 24 * HOUR);
   } else if (sent.type === 'memo') {
     void sendToPartner(memoMessage(sent.memo, me, memoLabel(d, sent.memo)), 2 * 24 * HOUR);
+  } else if (sent.type === 'diary') {
+    void sendToPartner(diaryMessage(sent.entry, me), 2 * 24 * HOUR);
+  } else if (sent.type === 'diaryReply') {
+    void sendToPartner(diaryReplyMessage(sent.reply, sent.entry, me), 2 * 24 * HOUR);
   } else {
     window.clearTimeout(heartTimer);
     heartTimer = window.setTimeout(() => {
@@ -428,6 +447,9 @@ function onStoreChange() {
     for (const c of fresh.coupons) if (c.to === device.me) notifyIfHidden(couponMessage(c, name));
     if (fresh.hearts) notifyIfHidden(heartsMessage(heartsOn(data, today, partner), name, today));
     for (const e of freshEvents(prevData, data, partner, 6 * HOUR)) notifyIfHidden(eventMessage(e, name, today));
+    const diary = freshDiary(prevData, data, partner, 6 * HOUR);
+    for (const e of diary.entries) notifyIfHidden(diaryMessage(e, name));
+    for (const r of diary.replies) notifyIfHidden(diaryReplyMessage(r, data.diary[r.entryId], name));
   }
   prevData = data;
   prevMe = device.me;

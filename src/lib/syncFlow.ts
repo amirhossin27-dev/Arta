@@ -1,5 +1,6 @@
 import { todayKey } from './date';
 import { adoptRoom, ensureRoom } from './live';
+import { diaryNews } from './diary';
 import { memosText } from './memos';
 import { recipesText } from './ownRecipes';
 import { heartsOn } from './stats';
@@ -59,7 +60,7 @@ export async function createShareText(): Promise<{ text: string; link: string }>
   const device = getDevice();
   // Mit Live-Sync lädt der Link gleich in den gemeinsamen Raum ein.
   const live = ensureRoom();
-  const payload: SyncPayload = { ...buildPayload(d, device.me, device.deviceId, todayKey()), live };
+  const payload: SyncPayload = { ...buildPayload(d, device.me, device.deviceId, todayKey(), 'link'), live };
   const link = syncLink(await encodePayload(payload));
   const me = d.persons[device.me];
   const text = live
@@ -79,6 +80,7 @@ export function summarize(stats: MergeStats): string {
   if (stats.newPhotos) parts.push(`${stats.newPhotos} neue${stats.newPhotos === 1 ? 's Foto' : ' Fotos'} 📸`);
   if (stats.newMemos) parts.push(memosText(stats.newMemos));
   if (stats.newRecipes) parts.push(recipesText(stats.newRecipes));
+  parts.push(...diaryNews(stats.newDiary, stats.newDiaryReplies));
   if (!parts.length) return stats.changed ? `${stats.changed} Änderungen übernommen.` : 'Ihr seid schon auf dem gleichen Stand. ✨';
   return parts.join(' · ');
 }

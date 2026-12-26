@@ -10,6 +10,10 @@ import {
   type CycleDay,
   type CycleSettings,
   type DeviceState,
+  type DiaryDraft,
+  type DiaryEntry,
+  type DiaryMark,
+  type DiaryReply,
   type LiveRoom,
   type LoveNote,
   type MealEntry,
@@ -32,6 +36,7 @@ import { showLove } from './love';
 import { DEFAULT_STEP_GOAL, MAX_STEPS } from './steps';
 import { MAX_ROUTINES, routineId } from './routines';
 import { cleanRecipe, forgetDrafts, MAX_OWN_RECIPES, recipeReady, type RecipeDraft } from './ownRecipes';
+import { FEELINGS, markId, MAX_DIARY_HELP, MAX_DIARY_TEXT, MAX_DIARY_TITLE, MAX_REPLY_TEXT, resolvedOf } from './diary';
 import { MAX_ITEM_TEXT, MAX_MEMO_ITEMS, MAX_MEMO_TEXT, MAX_MEMO_TITLE, MAX_MEMOS, MEMO_COLORS } from './memos';
 
 const DATA_KEY = 'arta.data.v1';
@@ -74,6 +79,9 @@ export function emptyData(): AppData {
     memos: {},
     memoItems: {},
     recipes: {},
+    diary: {},
+    diaryReplies: {},
+    diaryMarks: {},
   };
 }
 
@@ -176,7 +184,9 @@ export type Sent =
   | { type: 'coupon'; coupon: Coupon }
   | { type: 'heart'; date: string }
   | { type: 'event'; event: CalEvent }
-  | { type: 'memo'; memo: Memo };
+  | { type: 'memo'; memo: Memo }
+  | { type: 'diary'; entry: DiaryEntry }
+  | { type: 'diaryReply'; reply: DiaryReply; entry: DiaryEntry };
 
 const sentListeners = new Set<(s: Sent) => void>();
 export const onSent = (fn: (s: Sent) => void) => {
@@ -246,6 +256,23 @@ function writeSteps(date: string, changes: { count: number; extra?: number; heal
       updatedAt: 0,
     }),
   );
+}
+
+/** Was man beim Schreiben eines Tagebuch-Eintrags festlegt. */
+export type DiaryInput = Pick<DiaryEntry, 'date' | 'kind' | 'title' | 'text' | 'feelings' | 'help' | 'photo'>;
+
+const ownDiary = (id: string): DiaryEntry | undefined => {
+  const cur = data.diary[id];
+  return cur && !cur.deleted && cur.by === device.me ? cur : undefined;
+};
+
+/** Eigenes Herz bzw. „Geklärt“ an einem Eintrag setzen – jedes Handy schreibt nur seine eigene Zeile. */
+function writeMark(entryId: string, changes: Partial<Pick<DiaryMark, 'heart' | 'resolved' | 'resolvedAt'>>) {
+  const entry = data.diary[entryId];
+  if (!entry || entry.deleted) return;
+  const id = markId(entryId, device.me);
+  const cur = data.diaryMarks[id];
+  commitData(withRec(data, 'diaryMarks', { ...(cur && !cur.deleted ? cur : {}), id, entryId, by: device.me, ...changes, updatedAt: 0 }));
 }
 
 export type Who = 'me' | 'partner' | 'both';
@@ -609,7 +636,7 @@ export const actions = {
 
   // ───── Fotos ─────
   /** Neues gemeinsames Foto (das Bild selbst liegt schon in der IndexedDB, siehe lib/photoStore.ts). */
-  addPhoto(input: { id: string; w: number; h: number; caption?: string }) {
+  addPhoto(input: { id: string; w: number; h: number; caption?: string; diary?: boolean }) {
     commitData(withRec(data, 'photos', { ...input, by: device.me, createdAt: Date.now(), updatedAt: 0 }));
   },
 
@@ -729,6 +756,72 @@ export const actions = {
     commitDevice({ memosSeen: { ...kept, [id]: at } });
   },
 
+  // ───── Beziehungstagebuch ─────
+  /** Neuer Eintrag – der Schatz sieht ihn und bekommt Bescheid. Gibt die ID zurück (nichts, wenn er leer ist). */
+  addDiary(input: DiaryInput): string | undefined {
+    const clean = cleanDiary(input);
+    if (!clean) return undefined;
+    const id = uid();
+    commitData(withRec(data, 'diary', { ...clean, id, by: device.me, createdAt: Date.now(), updatedAt: 0 }));
+    emitSent({ type: 'diary', entry: data.diary[id] });
+    return id;
+  },
+
+  /** Nur eigene Einträge. Ein ersetztes oder entferntes Foto wird auf beiden Handys gelöscht. */
+  updateDiary(id: string, input: DiaryInput): boolean {
+    const cur = ownDiary(id);
+    const clean = cur && cleanDiary(input);
+    if (!cur || !clean) return false;
+    commitData(withRec(data, 'diary', { ...clean, id, by: cur.by, createdAt: cur.createdAt, updatedAt: 0 }));
+    if (cur.photo && cur.photo !== clean.photo) actions.removePhoto(cur.photo);
+    return true;
+  },
+
+  /** Nur eigene Einträge – mit Foto, Antworten und Herzen. */
+  removeDiary(id: string) {
+    const cur = ownDiary(id);
+    if (!cur) return;
+    let d = withRec(data, 'diary', { ...cur, deleted: true });
+    for (const r of Object.values(data.diaryReplies)) if (r.entryId === id && !r.deleted) d = withRec(d, 'diaryReplies', { ...r, deleted: true });
+    for (const m of Object.values(data.diaryMarks)) if (m.entryId === id && !m.deleted) d = withRec(d, 'diaryMarks', { ...m, deleted: true });
+    commitData(d);
+    if (cur.photo) actions.removePhoto(cur.photo);
+  },
+
+  addDiaryReply(entryId: string, text: string): boolean {
+    const entry = data.diary[entryId];
+    const clean = text.trim().slice(0, MAX_REPLY_TEXT);
+    if (!clean || !entry || entry.deleted) return false;
+    const id = uid();
+    commitData(withRec(data, 'diaryReplies', { id, entryId, by: device.me, text: clean, createdAt: Date.now(), updatedAt: 0 }));
+    emitSent({ type: 'diaryReply', reply: data.diaryReplies[id], entry });
+    return true;
+  },
+
+  removeDiaryReply(id: string) {
+    const r = data.diaryReplies[id];
+    if (r && !r.deleted && r.by === device.me) patch('diaryReplies', id, { deleted: true });
+  },
+
+  /** Ein Herz für einen Eintrag vom Schatz. */
+  setDiaryHeart(entryId: string, heart: boolean) {
+    if (data.diary[entryId]?.by !== device.me) writeMark(entryId, { heart });
+  },
+
+  /** „Das haben wir geklärt“ – das dürfen beide setzen und zurücknehmen. */
+  setDiaryResolved(entryId: string, resolved: boolean) {
+    if (!!resolvedOf(data, entryId) !== resolved) writeMark(entryId, { resolved, resolvedAt: stamp() });
+  },
+
+  /** Merkt sich auf diesem Handy, bis wohin du das Tagebuch gesehen hast. */
+  markDiarySeen(at: number) {
+    if (at > (device.diarySeen ?? 0)) commitDevice({ diarySeen: at });
+  },
+
+  setDiaryDraft(diaryDraft: DiaryDraft | undefined) {
+    if (diaryDraft || device.diaryDraft) commitDevice({ diaryDraft });
+  },
+
   // ───── Spiele ─────
   /** Trägt eine Runde in die Bilanz dieses Geräts ein (Sieg, Unentschieden und/oder Punktzahl). */
   recordGame(game: string, outcome: { winner?: PersonId | 'draw'; score?: number; player?: PersonId; lowerIsBetter?: boolean }) {
@@ -815,6 +908,24 @@ function cleanMemo<T extends Partial<Memo>>(m: T): T {
   if (out.color !== undefined && !MEMO_COLORS.some((c) => c.id === out.color)) out.color = 'gelb';
   if (out.pinned === false) out.pinned = undefined;
   return out;
+}
+
+/** Gekürzt und ohne leere Felder; `undefined`, wenn weder Titel noch Text drinsteht. */
+function cleanDiary(input: DiaryInput): DiaryInput | undefined {
+  const title = input.title.replace(/\n/g, ' ').trim().slice(0, MAX_DIARY_TITLE);
+  const text = input.text.trim().slice(0, MAX_DIARY_TEXT);
+  if (!title && !text) return undefined;
+  const today = todayKey();
+  const help = input.kind === 'schwierig' ? input.help?.trim().slice(0, MAX_DIARY_HELP) : undefined;
+  return {
+    date: input.date && input.date <= today ? input.date : today,
+    kind: input.kind,
+    title,
+    text,
+    feelings: FEELINGS[input.kind].map((f) => f.id).filter((f) => input.feelings.includes(f)),
+    ...(help ? { help } : {}),
+    ...(input.photo ? { photo: input.photo } : {}),
+  };
 }
 
 function localZone(): string {

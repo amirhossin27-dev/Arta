@@ -25,7 +25,8 @@ Sie läuft als **Web-App im Browser** und lässt sich wie eine normale App auf d
 
 **🥗 Essen**
 - Tägliche kcal-Bilanz (Tagesziel + Sport − Essen) mit Eiweiß, Kohlenhydraten und Fett
-- „Gerichte des Tages“ und ein Rezeptbuch mit 34 einfachen, gesunden Rezepten
+- „Gerichte des Tages“ und ein Rezeptbuch mit 135 einfachen, gesunden Rezepten
+- **Eigene Rezepte:** im Rezeptbuch anlegen, bearbeiten und löschen. Beide sehen und ändern sie, die Kalorien rechnet Arta aus den Zutaten aus (oder ihr tragt sie selbst ein). Mitgelieferte Rezepte bleiben unverändert, lassen sich über „✏️ Anpassen“ aber als eigene Kopie ändern
 - Nährwerte werden aus den Zutaten berechnet; Portionen sind umrechenbar
 - Schnell-Eintrag für Alltagsessen (Döner, Cappuccino, Pizza …) oder eigene Einträge
 - Zutaten mit einem Tipp auf die Einkaufsliste, Favoriten, kcal-Rechner
@@ -46,6 +47,14 @@ Sie läuft als **Web-App im Browser** und lässt sich wie eine normale App auf d
 - Zähler „Tage zusammen“, Countdown zum nächsten Jahrestag und Meilensteine
 - Herzen senden, Liebesbotschaften (auch als versteckte Überraschung, die beim anderen zufällig auftaucht)
 - Liebes-Gutscheine verschenken und einlösen, Date-Ideen-Generator
+
+**📖 Beziehungstagebuch (Reiter unter „Liebe“)**
+- Schöne und schwierige Momente festhalten: was passiert ist, wie es sich angefühlt hat, für welchen Tag (auch nachträglich) und auf Wunsch mit Foto. Bei Schwierigem gibt es zusätzlich „Was würde dir helfen?“
+- Alle Einträge seht ihr beide. Ändern und löschen kann sie nur, wer sie geschrieben hat; der andere kann antworten und ein Herz dalassen
+- Schwieriges bleibt „noch offen“, bis einer von euch „Das haben wir geklärt“ antippt
+- Woche und Monat zeigen auf einen Blick, welche Tage schön, schwierig oder beides waren
+- Neue Einträge und Antworten melden sich als Mitteilung. Bei Schwierigem steht dort nicht, worum es geht
+- Schließt sich das Fenster beim Schreiben, bleibt der angefangene Text als Entwurf erhalten
 
 **🌸 Zyklus (Reiter unter „Liebe“)**
 - Periodenkalender: Beginn und Ende der Periode eintragen, Blutungsstärke, Symptome und Notizen als Tagebuch
@@ -148,6 +157,7 @@ Weitere Befehle:
 - Online-Spiele: Jedes Handy schreibt einen eigenen verschlüsselten Kanal (`arcade-a` / `arcade-b`) in denselben Live-Raum, der Gastgeber führt den Spielstand (`src/games/online.ts`, Zug-Engine in `src/games/turn.ts`) – dafür sind keine neuen Datenbank-Regeln nötig. Herz-Kart läuft in Echtzeit: Jedes Handy rechnet nur das eigene Kart und schickt es etwa neunmal pro Sekunde mit, das andere wird dazwischen weitergerechnet (`src/games/kart.ts`). Die Grafik (`src/games/kartGfx.ts`) rechnet den Boden im Mode-7-Verfahren auf der Grafikkarte (WebGL, mit Software-Ersatz) mit feinen Detail-Mustern für Asphalt und Gras in der Nähe, Sonnenglanz und Dunst, und malt Karts, Bäume und Item-Boxen als übereinandergelegte Schichten; ruckelt ein Handy, wird das Bild automatisch etwas gröber gerechnet
 - Mitteilungen (`src/lib/notify.ts`): Jedes Handy legt sein Push-Abo verschlüsselt als `push-<Geräte-ID>` in den Live-Raum. Das sendende Handy verschlüsselt die Mitteilung selbst nach RFC 8291 und unterschreibt per VAPID (`src/lib/webpush.ts`, nur WebCrypto), der Service Worker zeigt sie an. Ohne Push-Relay zeigt die laufende App die Mitteilung selbst, die Live-Verbindung bleibt dafür im Hintergrund offen
 - Termine & Kalender-Abo (`src/lib/events.ts`, `src/lib/ics.ts`, `src/lib/calendar.ts`): Termine sind eine eigene Sync-Sammlung `events`. Jedes Handy schreibt zusätzlich seine Sicht als `cal-feed-a` / `cal-feed-b` in den Live-Raum – als fertige VEVENTs (Ortszeit mit TZID und VTIMEZONE, damit Wiederholungen die Zeitumstellung überstehen), AES-GCM-verschlüsselt mit einem eigenen, aus dem Raum-Geheimnis abgeleiteten Kalender-Schlüssel. Die Abo-Adresse `…/kalender/<datenbank>/<raum>/<schlüssel>/<a|b>.ics` zeigt auf den Push-Relay; der entschlüsselt beide Einträge, nimmt je Termin den neuesten Stand und liefert eine .ics aus. Beim Abholen hinterlässt er `cal-seen-a|b`, daran sieht Arta, dass das Abo läuft
+- Beziehungstagebuch (`src/lib/diary.ts`): Einträge (`diary`) schreibt nur das Handy der Autorin oder des Autors, Antworten (`diaryReplies`) sowie Herz und „Geklärt“ (`diaryMarks`) sind eigene Datensätze. So überschreibt beim Sync keiner den anderen. Fotos nutzen denselben Weg wie das Album, tauchen dort und bei Amor aber nicht auf. Im Live-Raum liegt das ganze Tagebuch, im verschickten Link stecken nur die Änderungen der letzten 120 Tage
 - Keine Tracker, kein Firebase-SDK; außer der verschlüsselten Live-Datenbank und dem optionalen Push-Relay keine externen Dienste
 
 ```
