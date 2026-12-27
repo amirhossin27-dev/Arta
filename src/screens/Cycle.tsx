@@ -10,6 +10,7 @@ import {
   LOVE_LOGGED,
   LOVE_LOGGED_FERTILE,
   PHASES,
+  PREGNANCY_TIPS,
   SYMPTOM_BY_ID,
   SYMPTOMS,
   TESTS,
@@ -18,6 +19,7 @@ import {
 import { ProgressRing, Segmented, Stepper } from '../components/ui';
 import {
   cycleDayEntry,
+  cycleShape,
   dayInfo,
   DEFAULT_CYCLE,
   DEFAULT_PERIOD,
@@ -33,6 +35,7 @@ import {
   periodEnd,
   phaseSegments,
   pregnancyWeek,
+  RETEST_DAYS,
   ttcStatus,
   type Cycle as CycleData,
   type Fertility,
@@ -43,7 +46,7 @@ import { cls, useToday } from '../lib/hooks';
 import { heartBurst, showLove } from '../lib/love';
 import { pickRandom, pickSeeded, seededShuffle } from '../lib/random';
 import { actions, getData, useData, useDevice } from '../lib/store';
-import { other, type Flow, type PersonId, type TestResult } from '../lib/types';
+import { other, type AppData, type Flow, type PersonId, type TestResult } from '../lib/types';
 import { nav } from '../lib/ui';
 
 /** Namen aus Sicht dieses Handys: Person mit Zyklus und ihr Gegenüber. */
@@ -60,6 +63,26 @@ function inDays(n: number): string {
   if (n === 0) return 'heute';
   if (n === 1) return 'morgen';
   return `in ${n} Tagen`;
+}
+
+const dayCount = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
+/** „seit 1 Tag“, „vor 3 Tagen“ */
+const daysAgo = (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
+
+/** Schwangerschaftswoche und Termin im laufenden Zyklus, sobald ein positiver Test eingetragen ist. */
+function pregnancyOf(c: CycleData) {
+  if (!c.pregnant || !c.last) return undefined;
+  const week = pregnancyWeek(c.last.start, c.today, c.length);
+  const due = dueDate(c.last.start, c.length);
+  return { week, label: `SSW ${week.weeks}+${week.days}`, due, left: diffDays(c.today, due), trimester: week.weeks <= 12 ? 1 : week.weeks <= 27 ? 2 : 3, over: week.weeks > 42 };
+}
+
+/** Woher die Tipps kommen: Phase im Zyklus, Etappe auf dem Weg zum Baby oder Drittel der Schwangerschaft. */
+function tipSource(data: AppData, c: CycleData) {
+  const baby = pregnancyOf(c);
+  if (baby && baby.trimester > 1) return PREGNANCY_TIPS[baby.trimester === 2 ? 2 : 3];
+  const ttc = c.settings.ttc || c.pregnant ? ttcStatus(data, c) : undefined;
+  return ttc ? TTC_STAGES[ttc.stage] : PHASES[c.todayInfo.phase ?? 'follikel'];
 }
 
 /** Fruchtbarkeit – im Kinderwunsch-Modus als Chance formuliert. */
@@ -92,7 +115,9 @@ function CycleSetup() {
   const ownerName = data.persons[owner].name;
 
   const start = () => {
-    actions.setupCycle({ personId: owner, cycleLength, periodLength, ...(ttc && { ttc, ttcSince: today }) }, last || undefined);
+    // Manche Handys lassen im Datumsfeld trotz Grenze auch die Zukunft zu.
+    const first = last && last <= today ? last : undefined;
+    actions.setupCycle({ personId: owner, cycleLength, periodLength, ...(ttc && { ttc, ttcSince: today }) }, first);
     showLove(
       ttc
         ? { emoji: '🍼', title: 'Kinderwunsch-Kalender ist bereit!', text: 'Arta zeigt euch die besten Tage – der Rest ist Liebe. 💕', tone: 'love', big: true }
@@ -178,6 +203,8 @@ function CycleHero({ c }: { c: CycleData }) {
   const ttc = c.settings.ttc;
   const untilNext = c.next ? diffDays(c.today, c.next) : undefined;
   const open = c.open && diffDays(c.open.start, c.today) <= c.stats.periodLength + 3 ? c.open : undefined;
+  // Kurz nach dem Ende ist eine Blutung noch dieselbe Periode, kein neuer Zyklus.
+  const justOver = c.last && !open && !c.current && diffDays(c.last.start, c.today) < MERGE_DAYS ? c.last : undefined;
   const yesterday = addDays(c.today, -1);
 
   const start = (e: MouseEvent) => {
@@ -196,6 +223,52 @@ function CycleHero({ c }: { c: CycleData }) {
     showLove({ emoji: '🌱', title: 'Periode vorbei!', text: 'Jetzt kommt die Energie langsam zurück. Im Kalender kannst du das Ende jederzeit anpassen.', tone: 'love' });
   };
 
+  const goesOn = () => {
+    if (!justOver) return;
+    actions.endPeriod(justOver.id, c.today);
+    showLove({ emoji: '🌸', title: 'Periode verlängert', text: 'Sie geht jetzt bis heute. Blutet es morgen noch, tippt einfach wieder hier.', tone: 'love' });
+  };
+
+  const baby = pregnancyOf(c);
+  if (baby) {
+    return (
+      <div className="hero hero-cycle">
+        <p className="eyebrow">{isOwner ? 'Meine Schwangerschaft' : `Schwangerschaft von ${owner.name}`}</p>
+        {baby.over ? (
+          <>
+            <h1>Ist euer Baby schon da?</h1>
+            <p className="hero-sub">Kommt die Periode zurück, tragt sie hier ein. Dann rechnet Arta wieder euren Zyklus.</p>
+            <div className="btn-row">
+              <button className="btn glass" onClick={start}>
+                Periode hat heute begonnen
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="cycle-hero-main">
+              <ProgressRing value={280 - baby.left} max={280} size={112} stroke={11} className="on-hero">
+                <span>SSW</span>
+                <b>
+                  {baby.week.weeks}+{baby.week.days}
+                </b>
+                <span>von 40</span>
+              </ProgressRing>
+              <div className="cycle-hero-text">
+                <h1>Schwanger</h1>
+                <p className="hero-sub">Errechneter Termin: {formatDate(baby.due)}</p>
+              </div>
+            </div>
+            <div className="hero-meta">
+              <span>{baby.trimester}. Drittel</span>
+              <span>{baby.left > 0 ? `Noch ${dayCount(baby.left)}` : baby.left === 0 ? 'Heute ist der Termin' : `Seit ${daysAgo(-baby.left)} über dem Termin`}</span>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="hero hero-cycle">
       <p className="eyebrow">
@@ -212,11 +285,11 @@ function CycleHero({ c }: { c: CycleData }) {
           <ProgressRing value={Math.min(t.cycleDay ?? 0, L)} max={L} size={112} stroke={11} className="on-hero">
             <span>Tag</span>
             <b>{t.cycleDay}</b>
-            <span>von {L}</span>
+            {(t.cycleDay ?? 0) <= L && <span>von {L}</span>}
           </ProgressRing>
           <div className="cycle-hero-text">
-            {phase && <h1>{phase.name}</h1>}
-            <p className="hero-sub">{phase?.season} · {phase?.short}</p>
+            <h1>{c.stale ? 'Fehlt eine Periode?' : phase?.name}</h1>
+            <p className="hero-sub">{c.stale ? 'Tippt unten im Kalender auf ihren ersten Tag, dann stimmt die Vorhersage wieder.' : `${phase?.season} · ${phase?.short}`}</p>
           </div>
         </div>
       )}
@@ -224,24 +297,26 @@ function CycleHero({ c }: { c: CycleData }) {
         <div className="hero-meta">
           {c.current ? (
             <span>Periode · Tag {diffDays(c.current.start, c.today) + 1}</span>
+          ) : c.stale ? (
+            <span>Letzte Periode vor {daysAgo(diffDays(c.last.start, c.today))}</span>
           ) : c.lateBy > 0 ? (
-            <span>{c.lateBy === 1 ? 'Seit 1 Tag' : `Seit ${c.lateBy} Tagen`} überfällig</span>
+            <span>Seit {daysAgo(c.lateBy)} überfällig</span>
           ) : (
-            untilNext !== undefined && <span>Periode {inDays(untilNext)}</span>
+            untilNext !== undefined && <span>Periode {untilNext === 0 ? 'heute erwartet' : inDays(untilNext)}</span>
           )}
           {t.fertility && t.phase !== 'spaet' && (
             <span>
               {chanceText(t.fertility, ttc).emoji} {chanceText(t.fertility, ttc).label}
             </span>
           )}
-          {c.fertile && !c.current && diffDays(c.today, c.fertile.ovulation) >= 0 && (
+          {c.fertile && !c.current && c.next! > c.today && c.lateBy === 0 && diffDays(c.today, c.fertile.ovulation) >= 0 && (
             <span>
               Eisprung {t.byTest && c.fertile.ovulation === c.ovulation ? 'laut Test' : 'ca.'} {relativeDay(c.fertile.ovulation, c.today)}
             </span>
           )}
         </div>
       )}
-      {c.last && <PhaseBar c={c} />}
+      {c.last && !c.stale && <PhaseBar c={c} />}
       <div className="btn-row">
         {open ? (
           <>
@@ -254,6 +329,10 @@ function CycleHero({ c }: { c: CycleData }) {
               </button>
             )}
           </>
+        ) : justOver ? (
+          <button className="btn glass" onClick={goesOn}>
+            Periode dauert noch an
+          </button>
         ) : (
           !c.current && (
             <button className="btn glass" onClick={start}>
@@ -277,7 +356,18 @@ function DayLog({ c, date, compact }: { c: CycleData; date: string; compact?: bo
   const toggle = (id: string) => {
     actions.logCycleDay(date, { symptoms: symptoms.includes(id) ? symptoms.filter((s) => s !== id) : [...symptoms, id] });
   };
-  const setFlow = (flow: Flow) => actions.logCycleDay(date, { flow: entry?.flow === flow ? undefined : flow });
+  const setFlow = (flow: Flow) => {
+    const off = entry?.flow === flow;
+    const means = actions.logFlow(date, off ? undefined : flow);
+    if (off) return;
+    if (c.pregnant && date >= c.pregnant) {
+      showLove({ emoji: '🩺', title: 'Blutung in der Schwangerschaft', text: 'Leichte Blutungen kommen am Anfang öfter vor. Ruft trotzdem bei der Frauenärztin an. Bei starker Blutung oder Schmerzen gleich in die Klinik.', tone: 'info', big: true });
+    } else if (means === 'start') {
+      showLove({ emoji: '🌸', title: 'Periode eingetragen', text: `Sie steht jetzt auch im Kalender, mit Beginn am ${formatShort(date)} Nur eine Zwischenblutung? Dann tippt die Blutung wieder weg.`, tone: 'love' });
+    } else if (means === 'extend') {
+      showLove({ emoji: '🌸', title: 'Periode verlängert', text: `Im Kalender geht sie jetzt bis ${formatShort(date)}`, tone: 'love' });
+    }
+  };
   const setTest = (key: 'lh' | 'hcg', result: TestResult) => {
     const off = entry?.[key] === result;
     actions.logCycleDay(date, { [key]: off ? undefined : result });
@@ -307,7 +397,7 @@ function DayLog({ c, date, compact }: { c: CycleData; date: string; compact?: bo
           </button>
         ))}
       </div>
-      {c.settings.ttc && (
+      {(c.settings.ttc || c.pregnant) && (
         <>
           <span className="field-label">Tests</span>
           <div className="chips">
@@ -400,13 +490,9 @@ function TipsCard({ c }: { c: CycleData }) {
   const data = useData();
   const { isOwner, owner, partner, names } = useCycleNames(c);
   const [who, setWho] = useState<'self' | 'partner'>(isOwner ? 'self' : 'partner');
-  const phaseId = c.todayInfo.phase ?? 'follikel';
-  const phase = PHASES[phaseId];
   const entry = cycleDayEntry(data, c.today, c.owner);
   const symptoms = (entry?.symptoms ?? []).map((id) => SYMPTOM_BY_ID[id]).filter(Boolean);
-  // Im Kinderwunsch-Modus passen die Tipps zur Etappe auf dem Weg zum Baby.
-  const ttc = c.settings.ttc ? ttcStatus(data, c) : undefined;
-  const source = ttc ? TTC_STAGES[ttc.stage] : phase;
+  const source = tipSource(data, c);
   const tips = seededShuffle(who === 'self' ? source.self : source.partner, `${c.today}-${who}`).slice(0, 3);
   const fact = pickSeeded(CYCLE_FACTS, `fact-${c.today}`);
 
@@ -555,16 +641,15 @@ function stageHead(s: TtcStatus, c: CycleData): { title: string; sub: string } {
   const w = s.window;
   switch (s.stage) {
     case 'positiv': {
-      const week = pregnancyWeek(c.last!.start, c.today);
-      return {
-        title: 'Positiver Test – herzlichen Glückwunsch!',
-        sub: `Falls sich das bestätigt: SSW ${week.weeks}+${week.days} · errechneter Termin ${formatDate(dueDate(c.last!.start, c.stats.cycleLength))}`,
-      };
+      const baby = pregnancyOf(c)!;
+      return baby.trimester === 1
+        ? { title: 'Positiver Test – herzlichen Glückwunsch!', sub: 'Lasst ihn bald bei der Frauenärztin bestätigen. Sie bestimmt auch den genauen Termin.' }
+        : { title: 'Euer Baby wächst', sub: 'Den genauen Termin kennt eure Frauenärztin aus dem Ultraschall.' };
     }
     case 'periode':
       return {
         title: 'Neuer Zyklus, neue Chance',
-        sub: s.days > 0 ? `Das fruchtbare Fenster beginnt ${inDays(s.days)} (${formatShort(w.start)}).` : 'Das fruchtbare Fenster beginnt schon bald nach der Periode.',
+        sub: s.days > 0 ? `Das fruchtbare Fenster beginnt ${inDays(s.days)} (${formatShort(w.start)}).` : 'Bei eurem kurzen Zyklus beginnt das fruchtbare Fenster schon während der Periode.',
       };
     case 'vorher':
       return {
@@ -581,11 +666,15 @@ function stageHead(s: TtcStatus, c: CycleData): { title: string; sub: string } {
         sub: `Noch ${s.days} ${s.days === 1 ? 'Tag' : 'Tage'} bis zum Test – ab ${formatShort(s.testDay!)} ist er aussagekräftig.`,
       };
     case 'test':
+      if (s.negative) {
+        return { title: 'Der Test war negativ', sub: `Bleibt die Periode weiter aus, testet ab ${formatShort(addDays(s.negative, RETEST_DAYS))} noch einmal.` };
+      }
       return {
         title: 'Zeit für einen Test',
-        sub:
-          c.lateBy > 0
-            ? `Die Periode ist seit ${c.lateBy === 1 ? '1 Tag' : `${c.lateBy} Tagen`} überfällig – am besten mit Morgenurin testen.`
+        sub: c.stale
+          ? `Die letzte eingetragene Periode ist ${dayCount(diffDays(c.last!.start, c.today))} her. Fehlt im Kalender keine, bringt ein Test Klarheit.`
+          : c.lateBy > 0
+            ? `Die Periode ist seit ${daysAgo(c.lateBy)} überfällig – am besten mit Morgenurin testen.`
             : 'Heute wäre die Periode fällig – jetzt ist ein Test aussagekräftig.',
       };
   }
@@ -616,14 +705,15 @@ function BabyCard({ c }: { c: CycleData }) {
   const history = loveHistory(data, c).filter((h) => !h.running);
   // Zyklen, bevor ihr überhaupt etwas eingetragen habt, lassen wir weg.
   while (history.length && history[history.length - 1].days === 0) history.pop();
-  const week = s.stage === 'positiv' ? pregnancyWeek(c.last!.start, c.today) : undefined;
-  const size = week ? [...BABY_SIZES].reverse().find((b) => b.week <= week.weeks) : undefined;
+  const baby = pregnancyOf(c);
+  if (baby?.over) return null;
+  const size = baby && [...BABY_SIZES].reverse().find((b) => b.week <= baby.week.weeks);
 
   return (
     <div className="card baby-card" data-stage={s.stage}>
       <div className="card-head">
         <h2>Unser Babywunsch</h2>
-        <span className="tag">Zyklus {s.round}</span>
+        {!baby && <span className="tag">Zyklus {s.round}</span>}
       </div>
       <div className="baby-stage">
         <span className="baby-stage-emoji">{TTC_STAGES[s.stage].emoji}</span>
@@ -638,12 +728,19 @@ function BabyCard({ c }: { c: CycleData }) {
         </p>
       )}
 
-      <span className="field-label">Fruchtbares Fenster · tippt an, wann ihr euch geliebt habt</span>
-      <LoveStrip c={c} from={w.start} />
-      {timing && <p className="baby-timing">{timing}</p>}
-      {s.stage !== 'positiv' && <LoveToggle c={c} date={c.today} />}
+      {baby?.trimester === 1 && (
+        <p className="hint">Hat sich der Test nicht bestätigt? Tragt einen negativen Test oder die nächste Periode ein, dann rechnet Arta wieder euren Zyklus.</p>
+      )}
+      {!baby && !c.stale && (
+        <>
+          <span className="field-label">Fruchtbares Fenster · tippt an, wann ihr euch geliebt habt</span>
+          <LoveStrip c={c} from={w.start} />
+          {timing && <p className="baby-timing">{timing}</p>}
+        </>
+      )}
+      {!baby && <LoveToggle c={c} date={c.today} />}
 
-      {c.todayInfo.byTest ? (
+      {baby ? null : c.todayInfo.byTest ? (
         <p className="hint">Eisprung per Ovulationstest bestimmt – Fenster und Periode sind jetzt genauer berechnet.</p>
       ) : (
         (s.stage === 'fenster' || (s.stage === 'vorher' && s.days <= 4)) && (
@@ -707,12 +804,15 @@ function LoveCard({ c }: { c: CycleData }) {
 
 function DayDetail({ c, date }: { c: CycleData; date: string }) {
   const { isOwner, names } = useCycleNames(c);
+  const [removing, setRemoving] = useState(false);
   const info = dayInfo(c, date);
   const period = periodAt(c, date);
   const past = date <= c.today;
   // Noch blutend, obwohl die übliche Dauer schon vorbei ist? Dann Periode verlängern statt neu beginnen.
   const recent = !period ? [...c.periods].reverse().find((p) => p.start < date && diffDays(p.start, date) < MERGE_DAYS) : undefined;
+  const later = c.periods.find((p) => p.start > date && diffDays(date, p.start) < MERGE_DAYS);
   const phase = info.phase ? PHASES[info.phase] : undefined;
+  const week = c.pregnant && !phase && info.cycleDay ? pregnancyWeek(c.last!.start, date, c.length) : undefined;
 
   return (
     <div className="inset day-detail">
@@ -725,9 +825,19 @@ function DayDetail({ c, date }: { c: CycleData; date: string }) {
           Zyklustag <b>{info.cycleDay}</b> · {phase.emoji} {phase.name}
           {info.predicted && <span className="muted"> (Prognose)</span>}
         </p>
+      ) : week && week.weeks <= 42 ? (
+        <p>
+          Schwangerschaft · SSW{' '}
+          <b>
+            {week.weeks}+{week.days}
+          </b>
+        </p>
       ) : (
-        <p className="muted">Für diesen Tag gibt es noch keine Zyklusdaten.</p>
+        <p className="muted">
+          {info.missing ? 'Hier fehlt vermutlich eine Periode. Wisst ihr noch, wann sie war? Dann tippt auf ihren ersten Tag.' : 'Für diesen Tag gibt es noch keine Zyklusdaten.'}
+        </p>
       )}
+      {date === c.today && info.period === 'predicted' && <p className="small">Heute wird die Periode erwartet.</p>}
       {info.fertility && info.phase !== 'spaet' && (
         <p className="small">
           {chanceText(info.fertility, c.settings.ttc).emoji} {chanceText(info.fertility, c.settings.ttc).label}
@@ -742,6 +852,11 @@ function DayDetail({ c, date }: { c: CycleData; date: string }) {
             {period.end ? ` bis ${formatShort(period.end)} (${diffDays(period.start, period.end) + 1} Tage)` : ' – Ende noch nicht eingetragen'}
           </span>
           <div className="btn-row tight-wrap">
+            {period.start !== date && (
+              <button className="btn soft small" onClick={() => actions.movePeriodStart(period.id, date)}>
+                Hier war der erste Tag
+              </button>
+            )}
             {period.end !== date && (
               <button className="btn soft small" onClick={() => actions.endPeriod(period.id, date)}>
                 Hier war der letzte Tag
@@ -752,9 +867,15 @@ function DayDetail({ c, date }: { c: CycleData; date: string }) {
                 Ende wieder offen
               </button>
             )}
-            <button className="btn ghost small" onClick={() => actions.removePeriod(period.id)}>
-              Periode löschen
-            </button>
+            {removing ? (
+              <button className="btn danger small" onClick={() => actions.removePeriod(period.id)}>
+                Ja, Periode löschen
+              </button>
+            ) : (
+              <button className="btn ghost small" onClick={() => setRemoving(true)}>
+                Periode löschen …
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -771,12 +892,12 @@ function DayDetail({ c, date }: { c: CycleData; date: string }) {
             heartBurst(e, '🌸', 6);
           }}
         >
-          Periode hat an diesem Tag begonnen
+          {later ? `Periode vom ${formatShort(later.start)} hat schon hier begonnen` : 'Periode hat an diesem Tag begonnen'}
         </button>
       )}
       {past && <LoveToggle c={c} date={date} />}
       {date === c.today ? (
-        <p className="hint">Wie es heute geht, tragt ihr oben ein. ☝️</p>
+        <p className="hint">Blutung, Symptome und Tests von heute tragt ihr direkt darunter ein.</p>
       ) : past ? (
         <DayLog c={c} date={date} />
       ) : (
@@ -865,7 +986,7 @@ function CalendarCard({ c }: { c: CycleData }) {
           Zurück zu heute
         </button>
       )}
-      <DayDetail c={c} date={selected} />
+      <DayDetail key={selected} c={c} date={selected} />
     </div>
   );
 }
@@ -878,6 +999,7 @@ function StatsCard({ c }: { c: CycleData }) {
   const s = c.stats;
   const history = [...c.periods].reverse().slice(0, 6);
   const regular = s.measured >= 3 && s.longest! - s.shortest! <= 7;
+  const hasGap = history.some((p) => cycleShape(c, c.periods.indexOf(p)).missing);
 
   return (
     <div className="card">
@@ -903,8 +1025,8 @@ function StatsCard({ c }: { c: CycleData }) {
       </div>
       <p className="hint">
         {s.measured === 0
-          ? 'Noch Standardwerte – ab zwei eingetragenen Perioden rechnet Arta mit euren echten Abständen.'
-          : `Durchschnitt aus ${s.measured === 1 ? 'einem Zyklus' : `${s.measured} Zyklen`}${s.measured > 1 ? ` (${s.shortest}–${s.longest} Tage)` : ''}.`}
+          ? 'Noch Standardwerte – sobald zwei Perioden hintereinander eingetragen sind, rechnet Arta mit eurem echten Abstand.'
+          : `Durchschnitt aus ${s.measured === 1 ? 'einem Zyklus' : `${s.measured} Zyklen`}${s.shortest !== s.longest ? ` (${s.shortest}–${s.longest} Tage)` : ''}.`}
         {regular && ' Sehr regelmäßig – die Vorhersagen sind entsprechend verlässlicher. 👍'}
         {s.measured >= 3 && !regular && ' Die Länge schwankt etwas, die Vorhersagen sind deshalb ungenauer.'}
       </p>
@@ -930,19 +1052,22 @@ function StatsCard({ c }: { c: CycleData }) {
               const idx = c.periods.indexOf(p);
               const nextStart = c.periods[idx + 1]?.start;
               const len = diffDays(p.start, periodEnd(p, s.periodLength)) + 1;
+              const missing = cycleShape(c, idx).missing;
               return (
                 <li key={p.id}>
                   <span>
                     {formatShort(p.start)} – {formatShort(periodEnd(p, s.periodLength))}
                   </span>
                   <span className="muted small">
-                    {len} Tage{!p.end && ' (geschätzt)'}
-                    {nextStart && ` · Zyklus ${diffDays(p.start, nextStart)} Tage`}
+                    {dayCount(len)}
+                    {!p.end && ' (geschätzt)'}
+                    {nextStart && (missing ? ' · danach fehlt eine' : ` · Zyklus ${dayCount(diffDays(p.start, nextStart))}`)}
                   </span>
                 </li>
               );
             })}
           </ul>
+          {hasGap && <p className="hint">Wo eine Periode fehlt, lässt Arta den Abstand aus dem Durchschnitt. Fällt sie euch wieder ein, tragt sie im Kalender nach.</p>}
         </>
       )}
 
@@ -957,7 +1082,13 @@ function CycleSettingsBox({ c, ownerName }: { c: CycleData; ownerName: string })
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="inset">
-      <p className="muted small">Diese Werte gelten, solange noch zu wenige Perioden eingetragen sind.</p>
+      <p className="muted small">
+        {c.stats.measured > 0 && c.stats.measuredPeriods > 0
+          ? 'Arta rechnet gerade mit euren echten Einträgen. Diese Werte zählen nur, wenn zu wenige Perioden eingetragen sind.'
+          : c.stats.measured > 0
+            ? 'Die Zykluslänge kommt gerade aus euren Einträgen. Tragt ihr auch das Ende der Periode ein, gilt das für die Dauer ebenso.'
+            : 'Diese Werte gelten, bis genug Perioden eingetragen sind.'}
+      </p>
       <div className="row-between">
         <span className="field-label">Periode dauert meist</span>
         <Stepper value={c.settings.periodLength} min={2} max={10} onChange={(periodLength) => actions.updateCycle({ periodLength })} label="Tage" />
@@ -973,7 +1104,7 @@ function CycleSettingsBox({ c, ownerName }: { c: CycleData; ownerName: string })
       {c.settings.ttc && (
         <label className="field">
           <span className="field-label">Wir wünschen uns ein Baby seit</span>
-          <input type="date" value={c.settings.ttcSince ?? ''} max={c.today} onChange={(e) => e.target.value && actions.updateCycle({ ttcSince: e.target.value })} />
+          <input type="date" value={c.settings.ttcSince ?? ''} max={c.today} onChange={(e) => e.target.value && e.target.value <= c.today && actions.updateCycle({ ttcSince: e.target.value })} />
         </label>
       )}
       <span className="field-label">Wessen Zyklus?</span>
@@ -1008,8 +1139,10 @@ function CycleSettingsBox({ c, ownerName }: { c: CycleData; ownerName: string })
 
 function DueDateCalc({ c }: { c: CycleData }) {
   const [lmp, setLmp] = useState(c.last?.start ?? '');
-  const due = lmp ? dueDate(lmp, c.stats.cycleLength) : undefined;
-  const week = lmp && lmp <= c.today ? pregnancyWeek(lmp, c.today) : undefined;
+  // Für den laufenden Zyklus zählt ein positiver Ovulationstest mit, wie oben in der Übersicht.
+  const length = lmp === c.last?.start ? c.length : c.stats.cycleLength;
+  const due = lmp ? dueDate(lmp, length) : undefined;
+  const week = lmp && lmp <= c.today ? pregnancyWeek(lmp, c.today, length) : undefined;
   const size = week ? [...BABY_SIZES].reverse().find((b) => b.week <= week.weeks) : undefined;
   return (
     <div className="inset due-calc">
@@ -1035,7 +1168,7 @@ function DueDateCalc({ c }: { c: CycleData }) {
           .
         </p>
       )}
-      <p className="hint">Gerechnet nach der Naegele-Regel (letzte Periode + 280 Tage, angepasst an {c.stats.cycleLength} Tage Zyklus). Den genauen Termin bestimmt die Frauenärztin per Ultraschall.</p>
+      <p className="hint">Gerechnet nach der Naegele-Regel (letzte Periode + 280 Tage, angepasst an {length} Tage Zyklus). Den genauen Termin bestimmt die Frauenärztin per Ultraschall.</p>
     </div>
   );
 }
@@ -1109,12 +1242,12 @@ export function Cycle() {
   return (
     <>
       <CycleHero c={c} />
-      {c.last && c.settings.ttc && <BabyCard c={c} />}
-      {c.last && <TodayCard c={c} />}
-      {c.last && <TipsCard c={c} />}
-      {c.last && !c.settings.ttc && <LoveCard c={c} />}
+      {c.last && (c.settings.ttc || c.pregnant) && <BabyCard c={c} />}
       <CalendarCard c={c} />
-      {c.last && <PhaseCard c={c} />}
+      {c.last && <TodayCard c={c} />}
+      {c.last && !pregnancyOf(c)?.over && <TipsCard c={c} />}
+      {c.last && !c.settings.ttc && !c.pregnant && <LoveCard c={c} />}
+      {c.last && !c.pregnant && <PhaseCard c={c} />}
       <StatsCard c={c} />
       <KnowledgeCard c={c} />
       <p className="notice warn small">{CYCLE_DISCLAIMER}</p>
@@ -1135,35 +1268,40 @@ export function useCycleToday(): CycleToday | undefined {
   const device = useDevice();
   const today = useToday();
   const c = getCycle(data, today);
-  if (!c?.last || !c.todayInfo.phase) return undefined;
+  if (!c?.last || (!c.todayInfo.phase && !c.pregnant)) return undefined;
   const isOwner = device.me === c.owner;
   const names = { name: data.persons[c.owner].name, partner: data.persons[other(c.owner)].name };
-  const phase = PHASES[c.todayInfo.phase];
-  const ttc = c.settings.ttc ? ttcStatus(data, c) : undefined;
-  const source = ttc ? TTC_STAGES[ttc.stage] : phase;
+  const phase = PHASES[c.todayInfo.phase ?? 'luteal'];
+  const ttc = c.settings.ttc || c.pregnant ? ttcStatus(data, c) : undefined;
+  const source = tipSource(data, c);
   const tip = fillCycle(pickSeeded(isOwner ? source.self : source.partner, `${today}-today-${isOwner}`), names);
   const untilNext = c.next ? diffDays(today, c.next) : undefined;
   const chance = c.todayInfo.fertility && CHANCE_LABEL[c.todayInfo.fertility];
+  const baby = pregnancyOf(c);
   const ttcLine =
-    ttc?.stage === 'positiv'
-      ? 'Positiver Test 🎉'
+    baby
+      ? baby.over
+        ? 'Schwangerschaft'
+        : `Schwanger, ${baby.label}`
       : ttc?.stage === 'fenster' && chance
         ? `Fruchtbare Tage · ${chance.label}`
         : ttc?.stage === 'vorher' && ttc.days <= 3
           ? `Fruchtbare Tage beginnen ${inDays(ttc.days)}`
           : ttc?.stage === 'warten'
-            ? `Test in ${ttc.days} ${ttc.days === 1 ? 'Tag' : 'Tagen'} sinnvoll`
-            : ttc?.stage === 'test'
+            ? `Test in ${daysAgo(ttc.days)} sinnvoll`
+            : ttc?.stage === 'test' && !ttc.negative
               ? 'Zeit für einen Test'
               : undefined;
   const status = ttcLine
     ? ttcLine
     : c.current
       ? `Periode, Tag ${diffDays(c.current.start, today) + 1}`
-      : c.lateBy > 0
-        ? `Periode seit ${c.lateBy} ${c.lateBy === 1 ? 'Tag' : 'Tagen'} überfällig`
-        : untilNext !== undefined && untilNext <= 3
-          ? `Periode voraussichtlich ${inDays(untilNext)}`
-          : `Tag ${c.todayInfo.cycleDay}, ${phase.name}`;
+      : c.stale
+        ? `Letzte Periode vor ${daysAgo(diffDays(c.last.start, today))}`
+        : c.lateBy > 0
+          ? `Periode seit ${daysAgo(c.lateBy)} überfällig`
+          : untilNext !== undefined && untilNext <= 3
+            ? `Periode voraussichtlich ${inDays(untilNext)}`
+            : `Tag ${c.todayInfo.cycleDay}, ${phase.name}`;
   return { owner: c.owner, status, tip };
 }

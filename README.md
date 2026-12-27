@@ -63,7 +63,9 @@ Unten liegen fünf Bereiche (Heute, Sport, Essen, Wir, Spiele) und der rote **Pl
 
 **🌸 Zyklus (unter „Wir“)**
 - Periodenkalender: Beginn und Ende der Periode eintragen, Blutungsstärke, Symptome und Notizen als Tagebuch
-- Vorhersage der nächsten Perioden, des Eisprungs und der fruchtbaren Tage – je mehr Einträge, desto genauer (Durchschnitt der letzten Zyklen)
+- Eine eingetragene Blutung beginnt oder verlängert die Periode im Kalender von selbst (Schmier- und Zwischenblutungen nicht)
+- Vorhersage der nächsten Perioden, des Eisprungs und der fruchtbaren Tage – je mehr Einträge, desto genauer (Durchschnitt der letzten Zyklen). Eine vergessene Periode verfälscht den Durchschnitt nicht
+- Nach einem positiven Schwangerschaftstest zeigt Arta statt des Zyklus die Schwangerschaftswoche und den errechneten Termin
 - Aktueller Zyklustag und Phase (Menstruation, Follikelphase, Eisprung, Lutealphase) mit Erklärung, Sport- und Ernährungstipps
 - Tipps für beide: was ihr selbst guttut und wie der Partner unterstützen kann – passend zu Phase und eingetragenen Symptomen
 - Wissen: Fruchtbarkeit & Kinderwunsch, Schwangerschaftstest, Schwangerschaft mit Geburtstermin-Rechner, Geburt, Wochenbett & Baby, wann zur Frauenärztin

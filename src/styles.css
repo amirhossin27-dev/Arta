@@ -4161,12 +4161,6 @@ textarea.growing {
   margin: 4px 0 8px;
 }
 
-.day-log .chip.active {
-  background: var(--primary);
-  border-color: var(--primary-text);
-  color: #fff;
-}
-
 .tip-list {
   list-style: none;
   margin: 8px 0 0;

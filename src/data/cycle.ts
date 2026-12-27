@@ -250,6 +250,36 @@ export const TTC_STAGES: Record<TtcStage, TtcStageInfo> = {
   },
 };
 
+/** Tipps im 2. und 3. Drittel – im ersten gelten die Tipps zum positiven Test. */
+export const PREGNANCY_TIPS: Record<2 | 3, TtcStageInfo> = {
+  2: {
+    emoji: '🤰',
+    self: [
+      'Oft ist jetzt mehr Energie da – nutz sie für Bewegung, die dir guttut: Schwimmen, Spazieren, Schwangerschaftsyoga.',
+      'Zwischen SSW 18 und 22 spüren viele die ersten Bewegungen. Lass dir Zeit, jedes Baby ist anders.',
+      'Meldet euch früh für einen Geburtsvorbereitungskurs an – die Plätze sind oft schnell weg.',
+    ],
+    partner: [
+      'Geh mit zu den Vorsorgeterminen – den Herzschlag im Ultraschall zu sehen, ist magisch.',
+      'Schweres Heben, Katzenklo und Gartenarbeit mit Erde sind deine Jobs.',
+      'Schreibt zusammen eine Liste mit Namen, die euch gefallen. 💞',
+    ],
+  },
+  3: {
+    emoji: '🤰',
+    self: [
+      'Pausen sind jetzt Pflicht: Füße hoch, viel trinken und Hilfe annehmen.',
+      'Pack die Kliniktasche bis etwa SSW 36 – dann könnt ihr entspannt warten.',
+      'Bewegt sich das Baby deutlich weniger als sonst, ruf gleich in der Klinik oder bei deiner Hebamme an.',
+    ],
+    partner: [
+      'Bau die Babyschale ins Auto ein und fahr den Weg zur Klinik einmal ab.',
+      'Massier {name} den Rücken und nimm {name} ab, was gerade schwerfällt.',
+      'Besprecht eure Wünsche für die Geburt, solange noch Ruhe ist.',
+    ],
+  },
+};
+
 /** Kurze Einblendungen, wenn ihr eintragt, dass ihr euch geliebt habt. */
 export const LOVE_LOGGED = ['Eingetragen – ganz diskret. 🤫', 'Ihr zwei seid einfach süß. 💕', 'Nähe tut Herz und Körper gut. 💞', 'Liebe ist das beste Workout. 😏'];
 export const LOVE_LOGGED_FERTILE = ['Perfektes Timing! Daumen sind gedrückt. 🤞', 'Mitten im fruchtbaren Fenster – drückt euch die Daumen. 🌸', 'Bestes Timing – jetzt nur noch Geduld und viel Liebe. 💕'];
