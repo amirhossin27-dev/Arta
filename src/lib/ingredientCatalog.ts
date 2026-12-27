@@ -379,3 +379,13 @@ export function parseQty(text: string): number | undefined {
   const n = half ? Number(half[1]) / Number(half[2]) : /^\d*\.?\d+$|^\d+\.$/.test(t) ? Number(t) : NaN;
   return Number.isFinite(n) && n > 0 && n <= 20_000 ? Math.round(n * 1000) / 1000 : undefined;
 }
+
+export type NutritionText = Record<keyof Nutrition, string>;
+
+/** Von Hand eingetippte Nährwerte (`12,5`) – was leer oder keine Zahl ist, zählt als 0. */
+export const nutritionFromText = (t: NutritionText): Nutrition => ({
+  kcal: Math.round(parseQty(t.kcal) ?? 0),
+  protein: parseQty(t.protein) ?? 0,
+  carbs: parseQty(t.carbs) ?? 0,
+  fat: parseQty(t.fat) ?? 0,
+});

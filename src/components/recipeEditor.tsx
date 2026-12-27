@@ -8,6 +8,7 @@ import {
   convertQty,
   CUSTOM_UNITS,
   ingredientFrom,
+  nutritionFromText,
   parseQty,
   searchCatalog,
   startAmount,
@@ -15,6 +16,7 @@ import {
   TASTE,
   unitsOf,
   type CatalogItem,
+  type NutritionText,
 } from '../lib/ingredientCatalog';
 import { showLove } from '../lib/love';
 import type { Nutrition } from '../lib/nutrition';
@@ -93,7 +95,6 @@ export function RecipeGone({ id, onClose }: { id: string; onClose: () => void })
 }
 
 type Macro = keyof Nutrition;
-type MacroText = Record<Macro, string>;
 
 const MACROS: [Macro, string][] = [
   ['kcal', 'kcal'],
@@ -103,8 +104,7 @@ const MACROS: [Macro, string][] = [
 ];
 
 const numberText = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
-const toText = (n: Nutrition): MacroText => ({ kcal: numberText(n.kcal), protein: numberText(n.protein), carbs: numberText(n.carbs), fat: numberText(n.fat) });
-const fromText = (t: MacroText): Nutrition => ({ kcal: Math.round(parseQty(t.kcal) ?? 0), protein: parseQty(t.protein) ?? 0, carbs: parseQty(t.carbs) ?? 0, fat: parseQty(t.fat) ?? 0 });
+const toText = (n: Nutrition): NutritionText => ({ kcal: numberText(n.kcal), protein: numberText(n.protein), carbs: numberText(n.carbs), fat: numberText(n.fat) });
 
 export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from?: string; date?: string; onClose: () => void }) {
   const data = useData();
@@ -121,7 +121,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
   /** Womit verglichen wird, ob es etwas zu speichern gibt – und auf welchem Stand die Änderungen aufbauen. */
   const [origin, setOrigin] = useState({ draft: start.fresh, base: start.stored?.base ?? start.base });
   const [draft, setDraft] = useState<RecipeDraft>(start.stored?.draft ?? start.fresh);
-  const [manual, setManual] = useState<MacroText | null>(draft.nutrition ? toText(draft.nutrition) : null);
+  const [manual, setManual] = useState<NutritionText | null>(draft.nutrition ? toText(draft.nutrition) : null);
   const [restored, setRestored] = useState(!!start.stored);
   const [pickEmoji, setPickEmoji] = useState(false);
   const [more, setMore] = useState(false);
@@ -327,7 +327,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
                   onClick={() => {
                     const next = manual ? null : n.kcal ? toText(n) : { kcal: '', protein: '', carbs: '', fat: '' };
                     setManual(next);
-                    edit({ nutrition: next ? fromText(next) : undefined });
+                    edit({ nutrition: next ? nutritionFromText(next) : undefined });
                   }}
                 >
                   {manual ? 'Automatisch berechnen' : 'Selbst eintragen'}
@@ -345,7 +345,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
                         onChange={(e) => {
                           const next = { ...manual, [key]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 6) };
                           setManual(next);
-                          edit({ nutrition: fromText(next) });
+                          edit({ nutrition: nutritionFromText(next) });
                         }}
                       />
                     </label>

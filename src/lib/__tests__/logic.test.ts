@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { planDays } from '../date';
 import { RECIPE_BY_ID } from '../../data/recipes';
 import { guessCategory, parseShoppingInput, recipeToShopping } from '../shopping';
 import { bestCoupleStreak, coupleStreak, levelInfo, musclesThisWeek, points, streak, weekByDay, weekDone } from '../stats';
@@ -145,5 +146,20 @@ describe('Muskel-Check', () => {
     expect(hits.has('oberschenkel')).toBe(false);
     expect(hits.has('waden')).toBe(false);
     expect(hits.has('innenschenkel')).toBe(false);
+  });
+});
+
+describe('Einplanen', () => {
+  it('bietet die nächsten zwei Wochen an', () => {
+    const days = planDays('2026-12-27', '2026-12-29');
+    expect(days).toHaveLength(14);
+    expect(days[0]).toBe('2026-12-27');
+    expect(days.at(-1)).toBe('2027-01-09');
+  });
+
+  it('nimmt einen weiter entfernten Tag mit auf, damit er auch ausgewählt ist', () => {
+    const days = planDays('2026-12-27', '2027-01-17');
+    expect(days).toHaveLength(15);
+    expect(days.at(-1)).toBe('2027-01-17');
   });
 });

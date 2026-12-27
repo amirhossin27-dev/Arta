@@ -94,6 +94,12 @@ export function formatMonth(key: string): string {
   return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** Tage zum Einplanen: die nächsten zwei Wochen – und `selected`, falls er noch später liegt. */
+export function planDays(today: string, selected: string): string[] {
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
+  return selected > days[13] ? [...days, selected] : days;
+}
+
 export function relativeDay(key: string, today = todayKey()): string {
   const diff = diffDays(today, key);
   if (diff === 0) return 'Heute';
