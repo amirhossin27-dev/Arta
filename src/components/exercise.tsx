@@ -11,7 +11,7 @@ import {
   type Muscle,
 } from '../data/exercises';
 import { celebrateDone } from '../lib/celebrate';
-import { addDays, formatShort, relativeDay, startOfWeek, todayKey } from '../lib/date';
+import { formatShort, planDays, relativeDay, startOfWeek, todayKey } from '../lib/date';
 import { cls, usePeople } from '../lib/hooks';
 import { heartBurst, showLove } from '../lib/love';
 import { exerciseKcal } from '../lib/nutrition';
@@ -153,7 +153,7 @@ function PlanForm({ ex, defaultDate, onDone }: { ex: Exercise; defaultDate: stri
   const [time, setTime] = useState('');
   const today = todayKey();
   const [date, setDate] = useState(defaultDate < today ? today : defaultDate);
-  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
+  const days = planDays(today, defaultDate);
 
   const submit = () => {
     actions.addPlan({ date, exerciseId: ex.id, slot, time, who });

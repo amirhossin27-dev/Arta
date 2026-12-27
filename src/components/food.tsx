@@ -5,7 +5,7 @@ import { todayKey } from '../lib/date';
 import { defaultGrams, entryName, foodNutrition, searchFoods, stepGrams } from '../lib/foods';
 import { cls, usePeople } from '../lib/hooks';
 import { heartBurst, showLove } from '../lib/love';
-import { amountText } from '../lib/ingredientCatalog';
+import { amountText, nutritionFromText } from '../lib/ingredientCatalog';
 import { formatQty, ingredientInfo, recipeNutrition } from '../lib/nutrition';
 import { allRecipes, canAddRecipe, findRecipe, MAX_PORTIONS, missingText, uncounted } from '../lib/ownRecipes';
 import { recipeToShopping } from '../lib/shopping';
@@ -329,17 +329,14 @@ export function AddMealSheet({ date, meal, onClose }: { date: string; meal: Meal
   };
 
   const addCustom = () => {
-    const kcal = Number(custom.kcal);
-    if (!custom.name.trim() || !kcal) return;
+    const nutrition = nutritionFromText(custom);
+    if (!custom.name.trim() || !nutrition.kcal) return;
     actions.addMeal({
       date,
       meal,
       name: custom.name.trim(),
       emoji: '🍴',
-      kcal: Math.round(kcal),
-      protein: Number(custom.protein) || 0,
-      carbs: Number(custom.carbs) || 0,
-      fat: Number(custom.fat) || 0,
+      ...nutrition,
       who,
     });
     done(custom.name.trim());
@@ -451,7 +448,7 @@ export function AddMealSheet({ date, meal, onClose }: { date: string; meal: Meal
               <input inputMode="decimal" value={custom.fat} onChange={(e) => setCustom({ ...custom, fat: e.target.value })} placeholder="optional" />
             </label>
           </div>
-          <button className="btn primary block" onClick={addCustom} disabled={!custom.name.trim() || !Number(custom.kcal)}>
+          <button className="btn primary block" onClick={addCustom} disabled={!custom.name.trim() || !nutritionFromText(custom).kcal}>
             Eintragen
           </button>
         </div>

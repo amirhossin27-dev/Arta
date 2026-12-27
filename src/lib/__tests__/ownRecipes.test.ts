@@ -9,6 +9,7 @@ import {
   commonItems,
   convertQty,
   ingredientFrom,
+  nutritionFromText,
   parseQty,
   searchCatalog,
   startAmount,
@@ -160,6 +161,10 @@ describe('Eigene Rezepte: Zutaten-Katalog', () => {
     expect(parseQty('')).toBeUndefined();
     expect(parseQty('0')).toBeUndefined();
     expect(parseQty('abc')).toBeUndefined();
+  });
+
+  it('liest Nährwerte mit Komma, wie sie die deutsche Tastatur liefert', () => {
+    expect(nutritionFromText({ kcal: '300', protein: '12,5', carbs: '30,2', fat: '' })).toEqual({ kcal: 300, protein: 12.5, carbs: 30.2, fat: 0 });
   });
 
   it('zählt Mengen in passenden Schritten', () => {
