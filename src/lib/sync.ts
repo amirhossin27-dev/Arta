@@ -31,8 +31,10 @@ export function buildPayload(d: AppData, from: PersonId, deviceId: string, today
   const recentTs = Date.now() - 120 * 86_400_000;
   const out: AppData = { ...d };
   for (const key of COLLECTIONS) {
-    const col = d[key] as Record<string, Rec & { date?: string; done?: boolean; seen?: boolean }>;
+    const col = d[key] as Record<string, Rec & { date?: string; done?: boolean; seen?: boolean; lh?: string }>;
     const kept = Object.entries(col).filter(([, r]) => {
+      // Zyklustage trägt man auch lange danach noch nach, und Ovulationstests zählen für den Rückblick weiter.
+      if (key === 'cycleDays' && (r.lh || r.updatedAt > recentTs)) return true;
       if (DATED.includes(key)) return (r.date ?? '') >= since;
       if (key === 'shopping') return !r.deleted || r.updatedAt > Date.now() - 30 * 86_400_000;
       // Spielbilanzen sind winzig (eine Zeile pro Spiel und Gerät) – immer komplett mitschicken.

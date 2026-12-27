@@ -14,11 +14,13 @@ import {
   type DiaryEntry,
   type DiaryMark,
   type DiaryReply,
+  type Flow,
   type LiveRoom,
   type LoveNote,
   type MealEntry,
   type Memo,
   type OwnRecipe,
+  type Period,
   type Person,
   type PersonId,
   type PhotoFreq,
@@ -30,7 +32,7 @@ import {
   type StepDay,
 } from './types';
 import { uid } from './random';
-import { MAX_LOVE, MERGE_DAYS } from './cycle';
+import { bleedingMeans, getCycle, MAX_LOVE, MERGE_DAYS, periodEnd, periodsOf, periodWithParts } from './cycle';
 import { diffDays, todayKey } from './date';
 import { showLove } from './love';
 import { DEFAULT_STEP_GOAL, MAX_STEPS } from './steps';
@@ -230,6 +232,22 @@ function patch<K extends CollectionKey>(key: K, id: string, changes: Partial<Rec
   const cur = data[key][id] as RecOf<K> | undefined;
   if (!cur) return;
   commitData(withRec(data, key, { ...cur, ...changes }));
+}
+
+/** Eingetragene Periode, zu der ein Beginn an diesem Tag gehören würde (die nächstgelegene). */
+function nearPeriod(owner: PersonId, date: string): Period | undefined {
+  const distance = (p: Period) => Math.abs(diffDays(p.start, date));
+  return periodsOf(data, owner)
+    .filter((p) => distance(p) < MERGE_DAYS)
+    .sort((a, b) => distance(a) - distance(b))[0];
+}
+
+const usualPeriodLength = () => getCycle(data, todayKey())?.stats.periodLength ?? 0;
+
+/** Ändert eine Periode. Doppelte Einträge (von beiden Handys) werden dabei zu einem. */
+function writePeriod({ period, parts }: { period: Period; parts: Period[] }, changes: Partial<Pick<Period, 'start' | 'end'>>) {
+  patch('periods', period.id, { start: period.start, end: period.end, fromFlow: undefined, ...changes });
+  for (const p of parts) if (p.id !== period.id) patch('periods', p.id, { deleted: true });
 }
 
 const ownSteps = (date: string): StepDay | undefined => {
@@ -498,7 +516,11 @@ export const actions = {
   // ───── Zyklus ─────
   setupCycle(settings: CycleSettings, lastStart?: string) {
     actions.updateCouple({ cycle: settings });
-    if (lastStart) actions.startPeriod(lastStart);
+    if (!lastStart) return;
+    // Beim erneuten Einrichten gilt der jetzt genannte Tag, auch wenn schon eine Periode in der Nähe steht.
+    const near = nearPeriod(settings.personId, lastStart);
+    if (near) actions.movePeriodStart(near.id, lastStart);
+    else actions.startPeriod(lastStart);
   },
 
   updateCycle(changes: Partial<CycleSettings>) {
@@ -511,29 +533,61 @@ export const actions = {
     actions.updateCouple({ cycle: undefined });
   },
 
-  /** Trägt einen Periodenbeginn ein. Liegt schon einer in der Nähe, wird keiner doppelt angelegt. */
-  startPeriod(date: string): string | undefined {
+  /**
+   * Trägt einen Periodenbeginn ein. Liegt schon einer in der Nähe, wird keiner doppelt angelegt:
+   * Ein früherer Tag zieht den Beginn vor, ein späterer gehört noch zur selben Periode und verlängert sie.
+   */
+  startPeriod(date: string, fromFlow?: boolean): string | undefined {
     const owner = data.couple.cycle?.personId;
-    if (!owner) return;
-    const near = Object.values(data.periods).find((p) => !p.deleted && p.personId === owner && Math.abs(diffDays(p.start, date)) < MERGE_DAYS);
+    if (!owner || date > todayKey()) return;
+    const near = nearPeriod(owner, date);
     if (near) {
-      if (near.start !== date) patch('periods', near.id, { start: date, end: near.end && near.end >= date ? near.end : undefined });
+      if (date < near.start) actions.movePeriodStart(near.id, date);
+      else if (date > periodEnd(near, usualPeriodLength())) actions.endPeriod(near.id, date);
       return near.id;
     }
     // Feste ID: Tragen beide Handys denselben Beginn ein, wird beim Sync daraus ein Eintrag.
-    const id = `${owner}-${date}`;
-    commitData(withRec(data, 'periods', { id, personId: owner, start: date, updatedAt: 0 }));
+    const fixed = `${owner}-${date}`;
+    const taken = data.periods[fixed] && !data.periods[fixed].deleted;
+    const id = taken ? `${fixed}-${uid()}` : fixed;
+    commitData(withRec(data, 'periods', { id, personId: owner, start: date, ...(fromFlow && { fromFlow }), updatedAt: 0 }));
     return id;
+  },
+
+  /** Korrigiert den ersten Tag einer eingetragenen Periode. */
+  movePeriodStart(id: string, date: string) {
+    const cur = periodWithParts(data, id);
+    if (!cur || date > todayKey() || date === cur.period.start) return;
+    writePeriod(cur, { start: date, end: cur.period.end && cur.period.end >= date ? cur.period.end : undefined });
   },
 
   /** Setzt den letzten Periodentag – ohne Datum gilt die Periode wieder als offen. */
   endPeriod(id: string, date?: string) {
-    const p = data.periods[id];
-    if (p && (!date || date >= p.start)) patch('periods', id, { end: date });
+    const cur = periodWithParts(data, id);
+    if (cur && (!date || date >= cur.period.start)) writePeriod(cur, { end: date });
   },
 
   removePeriod(id: string) {
-    patch('periods', id, { deleted: true });
+    for (const p of periodWithParts(data, id)?.parts ?? []) patch('periods', p.id, { deleted: true });
+  },
+
+  /**
+   * Blutung eintragen. Passt sie zu einer Periode, steht die danach auch im Kalender: Sie beginnt
+   * ('start') oder wird verlängert ('extend').
+   */
+  logFlow(date: string, flow?: Flow): 'start' | 'extend' | undefined {
+    const owner = data.couple.cycle?.personId;
+    if (!owner) return;
+    actions.logCycleDay(date, { flow });
+    if (!flow || flow === 'schmier') {
+      const added = periodsOf(data, owner).find((p) => p.start === date && p.fromFlow && !p.end);
+      if (added) actions.removePeriod(added.id);
+      return;
+    }
+    const c = getCycle(data, todayKey());
+    const means = c && bleedingMeans(c, date);
+    if (means) actions.startPeriod(date, true);
+    return means;
   },
 
   logCycleDay(date: string, changes: Partial<Pick<CycleDay, 'flow' | 'symptoms' | 'note' | 'lh' | 'hcg'>>) {

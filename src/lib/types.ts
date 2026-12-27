@@ -163,6 +163,8 @@ export interface Period extends Rec {
   personId: PersonId;
   start: string;
   end?: string;
+  /** Entstand aus einer eingetragenen Blutung – wählt man die wieder ab, verschwindet auch die Periode. */
+  fromFlow?: boolean;
 }
 
 /** Tagebuch-Eintrag zum Zyklus (ID `${date}-${personId}`). */
