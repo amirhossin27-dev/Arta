@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHEERS, PERSON_EMOJIS } from '../data/messages';
+import { asksWho, downloadBackup, readBackup, restoreBackup, type Backup } from '../lib/backup';
 import { formatDateTime, todayKey } from '../lib/date';
 import { cls, usePeople } from '../lib/hooks';
 import { leaveRoom, liveAvailable, useLive, useLiveStatus, type LiveStatus } from '../lib/live';
 import { heartBurst, showLove } from '../lib/love';
 import { ACTIVITY_LABEL, suggestKcalGoal, type Activity, type Sex } from '../lib/nutrition';
-import { actions, getData, normalizeData, useData, useDevice, commitData } from '../lib/store';
-import { mergeData } from '../lib/sync';
+import { actions, useData, useDevice } from '../lib/store';
 import { applySync, createShareText, joinWith, summarize, type ApplyResult } from '../lib/syncFlow';
-import { other, type Person, type PopupFreq } from '../lib/types';
+import { other, type Person, type PersonId, type PopupFreq } from '../lib/types';
 import { nav } from '../lib/ui';
+import { WhoAreYou } from './backup';
 import { WeekGoalPicker } from './goals';
 import { NotifySettings } from './notify';
 import { CUPID_FREQ_HINT, PhotoFreqPicker } from './photos';
@@ -96,6 +97,8 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
   const [input, setInput] = useState(code ?? '');
   const [result, setResult] = useState<ApplyResult | null>(null);
   const [busy, setBusy] = useState(false);
+  // Link aus einem anderen Live-Raum: wartet auf dein Ja.
+  const [askSwitch, setAskSwitch] = useState<string | null>(null);
   const autoApplied = useRef(false);
 
   const prepare = async () => {
@@ -133,9 +136,10 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
     }
   };
 
-  const apply = async (text = input) => {
+  const apply = async (text = input, switchRoom = false) => {
     setBusy(true);
-    const r = await applySync(text);
+    const r = await applySync(text, { switchRoom });
+    setAskSwitch(!r.ok && r.reason === 'other-room' ? text : null);
     setBusy(false);
     setResult(r);
     if (r.ok) {
@@ -170,6 +174,29 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
 
   return (
     <Sheet title="Paar-Sync" onClose={onClose}>
+      {askSwitch && (
+        <div className="notice warn">
+          <p>
+            <b>Verbindung wechseln?</b> Dieser Link gehört zu einer anderen Live-Verbindung, du bist aber schon mit {partner.name} verbunden. Wechselst du, gehen alle deine Daten an das Handy, das den Link verschickt hat.
+          </p>
+          <p>Sag nur Ja, wenn {partner.name} dir den Link gerade selbst geschickt hat, zum Beispiel vom neuen Handy.</p>
+          <div className="btn-row">
+            <button
+              className="btn primary"
+              onClick={() => {
+                setAskSwitch(null);
+                setResult(null);
+                setInput('');
+              }}
+            >
+              Nicht wechseln
+            </button>
+            <button className="btn soft" onClick={() => apply(askSwitch, true)} disabled={busy}>
+              Wechseln
+            </button>
+          </div>
+        </div>
+      )}
       {liveOffer ? (
         <LiveCard />
       ) : (
@@ -213,7 +240,7 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
         <button className="btn soft block" onClick={() => apply()} disabled={!input.trim() || busy}>
           {busy ? 'Übernehme …' : 'Übernehmen'}
         </button>
-        {result && !result.ok && (
+        {result && !result.ok && !askSwitch && (
           <div className={cls('notice', result.reason === 'own' ? 'info' : 'warn')}>
             <p>{result.message}</p>
             {result.reason === 'same-person' && result.payload && (
@@ -428,32 +455,28 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { me, partner } = usePeople();
   const [confirmReset, setConfirmReset] = useState(false);
   const [importMsg, setImportMsg] = useState('');
+  const [askBackup, setAskBackup] = useState<Backup | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const go = (sheet: 'weekGoal' | 'streak') => {
     onClose();
     nav.open({ type: sheet });
   };
 
-  const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: 'arta-backup', v: 1, at: Date.now(), data: getData() }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `arta-backup-${todayKey()}.json`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  const importBackup = async (file: File) => {
+  const openBackup = async (file: File) => {
+    setAskBackup(null);
+    setImportMsg('');
     try {
-      const json = JSON.parse(await file.text());
-      if (json?.app !== 'arta-backup') throw new Error('kein Backup');
-      const { data: merged } = mergeData(getData(), normalizeData(json.data), device.me);
-      commitData(merged);
-      setImportMsg('✓ Backup eingespielt.');
+      const backup = readBackup(await file.text());
+      if (asksWho(backup)) setAskBackup(backup);
+      else applyBackup(backup, device.me);
     } catch {
       setImportMsg('Das ist keine gültige Arta-Backup-Datei.');
     }
+  };
+  const applyBackup = (backup: Backup, who: PersonId) => {
+    restoreBackup(backup, who);
+    setAskBackup(null);
+    setImportMsg('✓ Backup eingespielt.');
   };
 
   return (
@@ -568,10 +591,10 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           {device.live
             ? 'Alles liegt auf deinem Gerät, für den Live-Sync zusätzlich verschlüsselt in eurer Datenbank.'
             : 'Alles bleibt auf deinem Gerät.'}{' '}
-          Ein Backup schützt vor Datenverlust, z. B. beim Handywechsel.
+          Ein Backup schützt vor Datenverlust, z. B. beim Handywechsel. Fotos sind nicht dabei{device.live ? ', sie kommen über den Live-Sync zurück' : ''}.
         </p>
         <div className="btn-row">
-          <button className="btn soft" onClick={exportBackup}>
+          <button className="btn soft" onClick={downloadBackup}>
             ⬇️ Backup sichern
           </button>
           <button className="btn soft" onClick={() => fileRef.current?.click()}>
@@ -585,10 +608,21 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void importBackup(f);
+            if (f) void openBackup(f);
             e.target.value = '';
           }}
         />
+        {askBackup && (
+          <div className="notice warn">
+            <p>
+              <b>Wer bist du?</b> Dieses Handy ist als {me.emoji} {me.name} eingerichtet, im Backup stehen die Namen anders. Gehört es doch der anderen Person, ersetzt das Backup alles, was hier schon eingetragen ist.
+            </p>
+            <WhoAreYou backup={askBackup} onPick={(who) => applyBackup(askBackup, who)} />
+            <button className="btn ghost block" onClick={() => setAskBackup(null)}>
+              Abbrechen
+            </button>
+          </div>
+        )}
         {importMsg && <p className="hint">{importMsg}</p>}
         {!confirmReset ? (
           <button className="btn danger-ghost block" onClick={() => setConfirmReset(true)}>

@@ -44,6 +44,7 @@ import { MAX_ITEM_TEXT, MAX_MEMO_ITEMS, MAX_MEMO_TEXT, MAX_MEMO_TITLE, MAX_MEMOS
 const DATA_KEY = 'arta.data.v1';
 const DEVICE_KEY = 'arta.device.v1';
 const TOMBSTONE_TTL_DAYS = 90;
+const SETUP_AGE = 10 * 365 * 86_400_000;
 
 export function defaultPerson(id: PersonId): Person {
   return {
@@ -341,7 +342,9 @@ export const actions = {
   },
 
   setupCouple(input: { meName: string; meEmoji: string; partnerName: string; partnerEmoji: string; anniversary?: string }) {
-    const t = stamp();
+    // Weit zurückdatiert: Das sind nur Anfangswerte. Ein gepflegtes Profil aus einem Backup oder vom
+    // Handy des Schatzes ist damit immer neuer und gewinnt.
+    const t = Date.now() - SETUP_AGE;
     commitData({
       ...data,
       persons: {
@@ -939,6 +942,12 @@ export const actions = {
   joinAs(me: PersonId, next: AppData) {
     commitData(next);
     commitDevice({ me, onboarded: true, lastSyncAt: Date.now() });
+  },
+
+  /** Neues Handy: mit einem Backup weitermachen, als wäre es das alte. */
+  restoreAs(me: PersonId, next: AppData) {
+    commitData(next);
+    commitDevice({ me, onboarded: true });
   },
 
   resetAll() {

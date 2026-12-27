@@ -17,6 +17,14 @@ export interface SyncPayload {
   live?: LiveRoom;
 }
 
+/**
+ * Löschungen merkt sich jedes Handy nur eine Weile (`TOMBSTONE_TTL_DAYS` in store.ts). Ein sehr alter
+ * Stand kann deshalb Einträge enthalten, von deren Löschung niemand mehr weiß – sie kämen einfach
+ * zurück. Der Abstand zu dieser Frist lässt Luft für Handys, die eine Löschung erst später mitbekommen.
+ */
+const STALE_DAYS = 60;
+export const isStale = (at: number) => at < Date.now() - STALE_DAYS * 86_400_000;
+
 const DATED: CollectionKey[] = ['plan', 'meals', 'moods', 'hearts', 'cycleDays', 'steps', 'routineDays'];
 const ALWAYS_FULL: CollectionKey[] = ['games', 'periods', 'loveDays', 'events', 'photos', 'memos', 'memoItems'];
 /**

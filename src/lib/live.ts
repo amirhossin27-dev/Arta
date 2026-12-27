@@ -9,7 +9,7 @@ import { memosText } from './memos';
 import { recipesText } from './ownRecipes';
 import { heartsOn } from './stats';
 import { actions, commitData, getData, getDevice, subscribe, useDevice } from './store';
-import { buildPayload, canCompress, checkPayload, fromB64Url, mergeData, pipe, toB64Url, type MergeStats, type SyncPayload } from './sync';
+import { buildPayload, canCompress, checkPayload, fromB64Url, isStale, mergeData, pipe, toB64Url, type MergeStats, type SyncPayload } from './sync';
 import { other, type LiveRoom } from './types';
 
 /**
@@ -124,6 +124,12 @@ export function adoptRoom(incoming: LiveRoom | undefined, force = false): boolea
   // Wer die Einladung geschickt hat, ist schon im Raum – also gleich als verbunden merken.
   actions.setLive({ secret: incoming.secret, since: incoming.since, linkedAt: Date.now() });
   return true;
+}
+
+/** Würde diese Einladung ein schon verbundenes Handy in einen anderen Raum holen? Dann erst nachfragen. */
+export function leavesRoom(incoming: LiveRoom | undefined): boolean {
+  const mine = getDevice().live;
+  return !!incoming && liveAvailable() && !!mine?.linkedAt && mine.secret !== incoming.secret && incoming.since > mine.since;
 }
 
 /** Live-Sync auf diesem Handy beenden und den eigenen Stand aus dem Raum löschen. */
@@ -349,6 +355,12 @@ async function mergeNode(s: Session, dev: string, node: unknown) {
   if (s.closed) return;
   s.merged.set(dev, node.at);
   const device = getDevice();
+  if (isStale(node.at)) {
+    // Dieses Gerät hat sich ewig nicht gemeldet (altes Handy, Safari vor dem Home-Bildschirm …). Den eigenen
+    // Rest gleich wegräumen; meldet sich das Gerät doch wieder, legt es seinen Stand neu ab.
+    if (payload.from === device.me) void fetch(nodeUrl(s.keys.id, dev), { method: 'DELETE' }).catch(() => undefined);
+    return;
+  }
   const partnerId = other(device.me);
   const today = todayKey();
   const before = heartsOn(getData(), today, payload.from);

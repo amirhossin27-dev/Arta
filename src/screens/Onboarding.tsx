@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { WhoAreYou } from '../components/backup';
 import { PERSON_EMOJIS } from '../data/messages';
+import { readBackup, restoreBackup, type Backup } from '../lib/backup';
 import { todayKey } from '../lib/date';
 import { cls } from '../lib/hooks';
 import { showLove } from '../lib/love';
 import { actions } from '../lib/store';
 import { joinWith, readCode } from '../lib/syncFlow';
-import { other } from '../lib/types';
+import { other, type PersonId } from '../lib/types';
 
-type Step = 'welcome' | 'me' | 'partner' | 'date' | 'join';
+type Step = 'welcome' | 'me' | 'partner' | 'date' | 'join' | 'backup';
 
 function EmojiPicker({ value, onChange }: { value: string; onChange: (e: string) => void }) {
   return (
@@ -34,6 +36,8 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
   const [code, setCode] = useState(initialCode ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [backup, setBackup] = useState<Backup | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const finish = () => {
     actions.setupCouple({ meName: meName.trim(), meEmoji, partnerName: partnerName.trim(), partnerEmoji, anniversary });
@@ -70,6 +74,29 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
     }
   };
 
+  const openBackup = async (file: File) => {
+    setError('');
+    try {
+      setBackup(readBackup(await file.text()));
+      setStep('backup');
+    } catch {
+      setError('Das ist keine gültige Arta-Backup-Datei.');
+    }
+  };
+
+  const restore = (me: PersonId) => {
+    if (!backup) return;
+    restoreBackup(backup, me);
+    const { persons } = backup.data;
+    showAfterSwitch({
+      emoji: '💞',
+      title: `Willkommen zurück, ${persons[me].name}!`,
+      text: `Deine Einträge sind wieder da. Verbinde dich jetzt über den Paar-Sync neu mit ${persons[other(me)].name}, dann kommen auch eure Fotos zurück.`,
+      big: true,
+      tone: 'party',
+    });
+  };
+
   // Über einen Sync-Link geöffnet: direkt verbinden.
   const autoJoined = useRef(false);
   useEffect(() => {
@@ -103,9 +130,30 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
             <button className="btn primary block big" onClick={() => setStep('me')}>
               Los geht’s 💞
             </button>
-            <button className="btn ghost block" onClick={() => setStep('join')}>
+            <button
+              className="btn ghost block"
+              onClick={() => {
+                setError('');
+                setStep('join');
+              }}
+            >
               Mein Schatz nutzt Arta schon
             </button>
+            <button className="btn ghost block" onClick={() => fileRef.current?.click()}>
+              Ich habe ein Backup
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void openBackup(f);
+                e.target.value = '';
+              }}
+            />
+            {error && <p className="error">{error}</p>}
           </>
         )}
 
@@ -159,6 +207,18 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
                 {anniversary ? 'Fertig 💞' : 'Überspringen & loslegen'}
               </button>
             </div>
+          </>
+        )}
+
+        {step === 'backup' && backup && (
+          <>
+            <div className="logo-big">💾</div>
+            <h1>Wer bist du?</h1>
+            <p className="lead">Das ist euer Backup. Tippe auf dich, dann geht es auf diesem Handy so weiter wie vorher.</p>
+            <WhoAreYou backup={backup} onPick={restore} />
+            <button className="btn ghost block" onClick={() => setStep('welcome')}>
+              Zurück
+            </button>
           </>
         )}
 

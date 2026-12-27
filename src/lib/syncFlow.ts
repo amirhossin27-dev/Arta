@@ -1,16 +1,16 @@
 import { todayKey } from './date';
-import { adoptRoom, ensureRoom } from './live';
+import { adoptRoom, ensureRoom, leavesRoom, liveAvailable } from './live';
 import { diaryNews } from './diary';
 import { memosText } from './memos';
 import { recipesText } from './ownRecipes';
 import { heartsOn } from './stats';
 import { actions, emptyData, getData, getDevice, commitData } from './store';
-import { buildPayload, decodePayload, encodePayload, extractCode, mergeData, syncLink, SyncError, type MergeStats, type SyncPayload } from './sync';
-import { other } from './types';
+import { buildPayload, decodePayload, encodePayload, extractCode, isStale, mergeData, syncLink, SyncError, type MergeStats, type SyncPayload } from './sync';
+import { other, type AppData } from './types';
 
 export type ApplyResult =
   | { ok: true; stats: MergeStats; partnerName: string; newHearts: number; liveJoined: boolean }
-  | { ok: false; reason: 'own' | 'same-person' | 'invalid'; message: string; payload?: SyncPayload };
+  | { ok: false; reason: 'own' | 'same-person' | 'other-room' | 'invalid'; message: string; payload?: SyncPayload };
 
 export async function readCode(text: string): Promise<SyncPayload> {
   const code = extractCode(text);
@@ -18,7 +18,17 @@ export async function readCode(text: string): Promise<SyncPayload> {
   return decodePayload(code);
 }
 
-export async function applySync(text: string): Promise<ApplyResult> {
+/**
+ * Aus einem alten Link zählen nur noch die Profile – sonst käme inzwischen Gelöschtes zurück. Alles
+ * andere bringt gleich darauf der Live-Sync. Ohne ihn ist der Link der einzige Weg und gilt ganz.
+ */
+function contents(p: SyncPayload): AppData {
+  if (!p.live || !liveAvailable() || !isStale(p.at)) return p.data;
+  return { ...emptyData(), persons: p.data.persons, couple: p.data.couple };
+}
+
+/** `switchRoom`: Der Wechsel in einen anderen Live-Raum ist schon bestätigt. */
+export async function applySync(text: string, { switchRoom = false } = {}): Promise<ApplyResult> {
   let payload: SyncPayload;
   try {
     payload = await readCode(text);
@@ -38,9 +48,13 @@ export async function applySync(text: string): Promise<ApplyResult> {
       message: `Dieser Code kommt von „${name}“ – aber auf diesem Handy bist du auch als ${getData().persons[device.me].name} eingerichtet.`,
     };
   }
+  // Ein fremder Link könnte sonst mit einem Tipp alle Daten in einen fremden Raum holen.
+  if (!switchRoom && leavesRoom(payload.live)) {
+    return { ok: false, reason: 'other-room', message: 'Dieser Link gehört zu einer anderen Live-Verbindung.' };
+  }
   const today = todayKey();
   const before = heartsOn(getData(), today, payload.from);
-  const { data, stats } = mergeData(getData(), payload.data, device.me);
+  const { data, stats } = mergeData(getData(), contents(payload), device.me);
   commitData(data);
   actions.markSynced();
   const liveJoined = adoptRoom(payload.live);
@@ -50,7 +64,7 @@ export async function applySync(text: string): Promise<ApplyResult> {
 
 /** Neues Gerät: Stand des Partners übernehmen und selbst die andere Person werden. */
 export function joinWith(payload: SyncPayload): { liveJoined: boolean } {
-  const { data } = mergeData(emptyData(), payload.data, other(payload.from));
+  const { data } = mergeData(emptyData(), contents(payload), other(payload.from));
   actions.joinAs(other(payload.from), data);
   return { liveJoined: adoptRoom(payload.live, true) };
 }
