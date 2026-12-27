@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { duelTotals, gameSummary } from '../games/logic';
 import { CATEGORY_INFO, GAMES, type GameCategory, type GameMeta } from '../games/registry';
-import { cls, usePeople } from '../lib/hooks';
+import { usePeople } from '../lib/hooks';
 import { useLive } from '../lib/live';
 import { useData } from '../lib/store';
 import { nav } from '../lib/ui';
@@ -52,21 +52,24 @@ export function Games() {
 
   return (
     <section className="screen">
-      <div className="hero hero-game" data-deco="🕹️">
-        <p className="eyebrow">Arta Arcade</p>
-        <h1>Spielzeit für euch zwei</h1>
-        <p className="hero-sub">Kurze Runden, große Gefühle – und wer verliert, schuldet vielleicht einen Kuss. 😘</p>
+      <div className="hero">
         <div className="duel-score">
-          <div className={cls('duel-side', leader === me && 'lead')}>
+          <div className="duel-side">
             <span className="duel-avatar">{me.emoji}</span>
             <b>{mine}</b>
-            <span>{me.name}</span>
+            <span>
+              {leader === me && '👑 '}
+              {me.name}
+            </span>
           </div>
-          <span className="duel-vs">{leader ? '👑' : 'VS'}</span>
-          <div className={cls('duel-side', leader === partner && 'lead')}>
+          <span className="duel-vs">:</span>
+          <div className="duel-side du">
             <span className="duel-avatar">{partner.emoji}</span>
             <b>{theirs}</b>
-            <span>{partner.name}</span>
+            <span>
+              {leader === partner && '👑 '}
+              {partner.name}
+            </span>
           </div>
         </div>
         <p className="hero-sub small center">
@@ -85,7 +88,7 @@ export function Games() {
             <b>Online gegeneinander spielen?</b> Einmal per Live-Sync verbinden – dann klappt's auch aus der Ferne.
           </span>
           <button className="btn soft small" onClick={() => nav.open({ type: 'sync' })}>
-            🔄 Verbinden
+            Verbinden
           </button>
         </div>
       )}
@@ -107,7 +110,7 @@ export function Games() {
         </div>
       ))}
 
-      <p className="hint center">Siege und Rekorde teilt ihr beim 🔄 Paar-Sync automatisch.</p>
+      <p className="hint center">Siege und Rekorde teilt ihr beim Paar-Sync automatisch.</p>
     </section>
   );
 }

@@ -40,7 +40,7 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
     showAfterSwitch({
       emoji: '💞',
       title: `Willkommen, ${meName.trim()}!`,
-      text: `Schön, dass ihr da seid. Schick ${partnerName.trim()} gleich über 🔄 einen Sync-Link, dann seid ihr verbunden.`,
+      text: `Schön, dass ihr da seid. Schick ${partnerName.trim()} gleich den Link vom Paar-Sync (oben rechts auf dein Symbol tippen), dann seid ihr verbunden.`,
       big: true,
       tone: 'party',
     });
@@ -59,7 +59,7 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
         title: `Hallo ${meP.name}!`,
         text: liveJoined
           ? `Du bist jetzt mit ${partnerP.name} live verbunden – ab sofort synchronisiert Arta eure Handys automatisch. ⚡`
-          : `Du bist jetzt mit ${partnerP.name} verbunden. Schick über 🔄 auch deinen Stand zurück.`,
+          : `Du bist jetzt mit ${partnerP.name} verbunden. Schick über den Paar-Sync (oben rechts auf dein Symbol tippen) auch deinen Stand zurück.`,
         big: true,
         tone: 'party',
       });
@@ -166,7 +166,7 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
           <>
             <div className="logo-big">🔗</div>
             <h1>Mit deinem Schatz verbinden</h1>
-            <p className="lead">Bitte deinen Schatz, in Arta auf 🔄 zu tippen und dir den Link zu schicken. Öffne den Link – oder füge die ganze Nachricht hier ein:</p>
+            <p className="lead">Bitte deinen Schatz, in Arta oben rechts auf das eigene Symbol und dann auf „Paar-Sync“ zu tippen und dir den Link zu schicken. Öffne den Link – oder füge die ganze Nachricht hier ein:</p>
             <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={4} placeholder="Link oder Nachricht einfügen …" />
             {error && <p className="error">{error}</p>}
             <div className="btn-row">

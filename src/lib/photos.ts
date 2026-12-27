@@ -3,7 +3,7 @@ import type { AppData, Photo, PersonId, PhotoFreq } from './types';
 /** Mehr Fotos braucht Amor nicht – und so bleiben Handy und Datenbank schlank. */
 export const MAX_PHOTOS = 60;
 
-/** Pause zwischen zwei Flügen von Amor (unter „Heute“ und „Liebe“). */
+/** Pause zwischen zwei Flügen von Amor (unter „Heute“ und „Wir“). */
 export const CUPID_INTERVAL: Record<Exclude<PhotoFreq, 'aus'>, number> = { oft: 2 * 60_000, normal: 5 * 60_000, selten: 12 * 60_000 };
 
 /** Lädt das Handy, das ein Foto hinzugefügt hat, es nicht hoch, springt nach dieser Zeit das andere ein. */
@@ -86,7 +86,7 @@ export interface CupidRequest {
 
 const cupidListeners = new Set<(r: CupidRequest) => void>();
 
-/** Amor gleich (sobald man unter „Heute“ oder „Liebe“ ist) mit genau diesem Foto losschicken. */
+/** Amor gleich (sobald man unter „Heute“ oder „Wir“ ist) mit genau diesem Foto losschicken. */
 export function requestCupid(r: CupidRequest) {
   cupidListeners.forEach((l) => l(r));
 }

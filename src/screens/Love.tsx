@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { COMPLIMENTS, COUPON_TEMPLATES, DATE_IDEAS, type DateCategory } from '../data/messages';
+import { COUPON_TEMPLATES, DATE_IDEAS, type DateCategory } from '../data/messages';
+import { UpcomingCard } from '../components/events';
+import { MemosCard } from '../components/memos';
+import { NoteComposer } from '../components/notes';
 import { NotifyPrompt } from '../components/notify';
 import { PhotoAlbum } from '../components/photos';
 import { Chips, Empty, Segmented } from '../components/ui';
 import { dailyQuestion } from '../lib/daily';
 import { diffDays, formatDate, formatDateTime, nextAnniversary } from '../lib/date';
 import { unseenEntries } from '../lib/diary';
+import { sendHeartWithLove } from '../lib/heart';
 import { cls, usePeople, useToday } from '../lib/hooks';
-import { useLive } from '../lib/live';
 import { heartBurst, showLove } from '../lib/love';
 import { pickRandom } from '../lib/random';
 import { alive, heartsOn, notesFor, pendingSurprises } from '../lib/stats';
@@ -16,7 +19,6 @@ import { other } from '../lib/types';
 import { nav, useUI } from '../lib/ui';
 import { Cycle } from './Cycle';
 import { Diary } from './Diary';
-import { sendHeartWithLove } from './Today';
 
 const MILESTONES = [100, 200, 365, 500, 730, 1000, 1500, 2000, 2500, 3000, 3650, 5000];
 
@@ -30,7 +32,7 @@ function Together() {
   const milestone = days !== undefined ? MILESTONES.find((m) => m > days) : undefined;
 
   return (
-    <div className="hero hero-heart" data-deco="❤️">
+    <div className="hero hero-heart">
       <div className="couple-big">
         <span>{me.emoji}</span>
         <span className="pulse-heart">❤️</span>
@@ -60,75 +62,6 @@ function Together() {
         <button className="btn glass" onClick={() => nav.open({ type: 'settings' })}>
           📅 Kennenlerndatum eintragen
         </button>
-      )}
-    </div>
-  );
-}
-
-function NoteComposer() {
-  const { partner } = usePeople();
-  const live = useLive();
-  const [text, setText] = useState('');
-  const [surprise, setSurprise] = useState(false);
-
-  const send = () => {
-    if (!text.trim()) return;
-    actions.sendNote(text, { surprise });
-    showLove({
-      emoji: surprise ? '🎁' : '💌',
-      title: surprise ? 'Überraschung versteckt!' : 'Botschaft gespeichert!',
-      text: live
-        ? surprise
-          ? `Sie taucht bei ${partner.name} zu einem zufälligen Zeitpunkt auf. 🤫`
-          : `${partner.name} bekommt sie sofort.`
-        : `${partner.name} bekommt sie beim nächsten Sync${surprise ? ' – zu einem zufälligen Zeitpunkt. 🤫' : '.'}`,
-      tone: 'love',
-    });
-    setText('');
-    setSurprise(false);
-  };
-
-  const whatsapp = () => {
-    if (!text.trim()) return;
-    window.open(`https://wa.me/?text=${encodeURIComponent(`💌 ${text.trim()}`)}`, '_blank', 'noopener');
-  };
-
-  return (
-    <div className="card">
-      <h2>💌 Liebesbotschaft schreiben</h2>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={500} placeholder={`Was möchtest du ${partner.name} sagen?`} />
-      <div className="chips">
-        <button className="chip" onClick={() => setText(pickRandom(COMPLIMENTS))}>
-          🎲 Inspiration
-        </button>
-        <button className="chip" onClick={() => setText((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}❤️`)}>
-          + ❤️
-        </button>
-        <button className="chip" onClick={() => setText((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}😘`)}>
-          + 😘
-        </button>
-      </div>
-      <label className="toggle-line">
-        <input type="checkbox" checked={surprise} onChange={(e) => setSurprise(e.target.checked)} />
-        🎁 Als Überraschung – taucht bei {partner.name} irgendwann zufällig auf
-      </label>
-      <div className="btn-row">
-        <button className="btn primary" onClick={send} disabled={!text.trim()}>
-          In Arta senden 💌
-        </button>
-        <button className="btn soft" onClick={whatsapp} disabled={!text.trim()}>
-          📱 Per WhatsApp
-        </button>
-      </div>
-      {live ? (
-        <p className="hint">⚡ Ihr seid live verbunden – Botschaften kommen bei {partner.name} sofort an.</p>
-      ) : (
-        <p className="hint">
-          Botschaften erreichen {partner.name} über den Paar-Sync.{' '}
-          <button className="link inline" onClick={() => nav.open({ type: 'sync' })}>
-            Jetzt synchronisieren
-          </button>
-        </p>
       )}
     </div>
   );
@@ -352,8 +285,13 @@ function Us() {
         </div>
       </div>
 
+      <UpcomingCard />
+      <MemosCard />
       <PhotoAlbum />
-      <NoteComposer />
+      <div className="card">
+        <h2>💌 Liebesbotschaft schreiben</h2>
+        <NoteComposer />
+      </div>
       <Inbox />
       <Coupons />
       <DateIdeas />
@@ -378,15 +316,15 @@ export function Love() {
         value={loveView}
         onChange={nav.setLoveView}
         options={[
-          ['wir', '💞 Wir zwei'],
+          ['wir', 'Wir zwei'],
           [
             'tagebuch',
             <>
-              📖 Tagebuch
+              Tagebuch
               {diaryNew && <span className="seg-dot" role="img" aria-label="Neues im Tagebuch" />}
             </>,
           ],
-          ['zyklus', '🌸 Zyklus'],
+          ['zyklus', 'Zyklus'],
         ]}
       />
       {loveView === 'wir' && <Us />}

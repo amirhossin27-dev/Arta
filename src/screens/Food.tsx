@@ -2,54 +2,40 @@ import { useState } from 'react';
 import { CATEGORY_LABEL, CATEGORY_ORDER, CUISINE_LABEL, CUISINE_ORDER, MEAL_LABEL, MEAL_ORDER, RECIPES } from '../data/recipes';
 import { MealRow, RecipeCard } from '../components/food';
 import { NoRoom } from '../components/recipeEditor';
-import { Bar, Chips, Empty, ProgressRing, WeekStrip } from '../components/ui';
+import { Bar, Chips, Empty, ProgressRing, Segmented, WeekStrip } from '../components/ui';
 import { filterRecipes, NO_FILTER, type RecipeFilter } from '../lib/cookbook';
 import { dailyRecipes } from '../lib/daily';
-import { relativeDay, todayKey } from '../lib/date';
+import { todayKey } from '../lib/date';
 import { guessMeal } from '../lib/foodScan';
 import { usePeople } from '../lib/hooks';
-import { burnedFor, mealsFor, sumMeals } from '../lib/stats';
+import { alive, burnedFor, mealsFor, sumMeals } from '../lib/stats';
 import { allRecipes, canAddRecipe, ownRecipes } from '../lib/ownRecipes';
 import { useData } from '../lib/store';
+import { kcalLeft } from '../lib/today';
 import { nav, useUI } from '../lib/ui';
+import { Shopping } from './Shopping';
 
 /** So viele Rezepte zeigt das Rezeptbuch auf einmal, der Rest kommt per „Mehr anzeigen“. */
 const PAGE = 12;
 
-export function Food() {
+/** Ansicht „Heute“ unter Essen: Bilanz, Mahlzeiten und Ideen für den gewählten Tag. */
+function FoodDay() {
   const data = useData();
   const { me, partner } = usePeople();
   const { foodDate: date } = useUI();
-  const [filter, setFilterState] = useState<RecipeFilter>(NO_FILTER);
-  const [limit, setLimit] = useState(PAGE);
-  const setFilter = (changes: Partial<RecipeFilter>) => {
-    setFilterState({ ...filter, ...changes });
-    setLimit(PAGE);
-  };
-
   const meals = mealsFor(data, date, me.id);
   const eaten = sumMeals(meals);
   const burned = burnedFor(data, date, me.id);
-  const budget = me.kcalGoal + burned;
-  const left = budget - eaten.kcal;
-  const partnerEaten = sumMeals(mealsFor(data, date, partner.id)).kcal;
+  const { budget, left } = kcalLeft(data, date, me.id);
+  const partnerEaten = kcalLeft(data, date, partner.id).eaten;
   const suggestions = dailyRecipes(date);
 
   // Grobe Makro-Ziele: 25 % Eiweiß, 50 % Kohlenhydrate, 25 % Fett
   const macroGoal = { protein: (me.kcalGoal * 0.25) / 4, carbs: (me.kcalGoal * 0.5) / 4, fat: (me.kcalGoal * 0.25) / 9 };
 
-  const recipes = allRecipes(data);
-  const ownCount = ownRecipes(data).length;
-  const roomLeft = canAddRecipe(data);
-  const list = filterRecipes(recipes, filter, me.favorites);
-  const filtered = filter.meal !== 'alle' || filter.category !== 'alle' || filter.focus !== 'alle' || filter.cuisine !== 'alle' || filter.query.trim() !== '';
-
-  const addRecipe = () => nav.open({ type: 'recipeEdit', date });
-
   return (
-    <section className="screen">
-      <div className="hero hero-food" data-deco="🥗">
-        <p className="eyebrow">{relativeDay(date)} · Ernährung</p>
+    <>
+      <div className="hero hero-ich">
         <div className="kcal-hero">
           <ProgressRing value={eaten.kcal} max={budget} size={118} stroke={12} className="on-hero">
             <b>{Math.abs(left)}</b>
@@ -77,7 +63,10 @@ export function Food() {
           ).map(([label, v, goal]) => (
             <div key={label} className="macro">
               <span>
-                {label} <b>{Math.round(v)}</b>/{Math.round(goal)} g
+                {label}
+                <span>
+                  <b>{Math.round(v)}</b> / {Math.round(goal)} g
+                </span>
               </span>
               <Bar value={v} max={goal} className="on-hero" />
             </div>
@@ -134,7 +123,7 @@ export function Food() {
         <span className="grow">
           {partner.name}: <b>{partnerEaten}</b> / {partner.kcalGoal} kcal
         </span>
-        <Bar value={partnerEaten} max={partner.kcalGoal} className="food" />
+        <Bar value={partnerEaten} max={partner.kcalGoal} className="du" />
       </div>
 
       <div className="section-title">
@@ -149,14 +138,33 @@ export function Food() {
           <RecipeCard key={m} recipe={suggestions[m]} date={date} wide />
         ))}
       </div>
+    </>
+  );
+}
 
-      <div className="section-title">
-        <span className="section-emoji">📖</span>
-        <div>
-          <h2>Rezeptbuch</h2>
-          <p className="muted">{ownCount ? `${RECIPES.length} Gerichte von Arta, ${ownCount} von euch` : `${RECIPES.length} einfache, gesunde Gerichte aus aller Welt`}</p>
-        </div>
-      </div>
+/** Ansicht „Rezepte“ unter Essen: das Rezeptbuch mit Suche und Filtern. */
+function Cookbook() {
+  const data = useData();
+  const { me } = usePeople();
+  const { foodDate: date } = useUI();
+  const [filter, setFilterState] = useState<RecipeFilter>(NO_FILTER);
+  const [limit, setLimit] = useState(PAGE);
+  const setFilter = (changes: Partial<RecipeFilter>) => {
+    setFilterState({ ...filter, ...changes });
+    setLimit(PAGE);
+  };
+
+  const recipes = allRecipes(data);
+  const ownCount = ownRecipes(data).length;
+  const roomLeft = canAddRecipe(data);
+  const list = filterRecipes(recipes, filter, me.favorites);
+  const filtered = filter.meal !== 'alle' || filter.category !== 'alle' || filter.focus !== 'alle' || filter.cuisine !== 'alle' || filter.query.trim() !== '';
+
+  const addRecipe = () => nav.open({ type: 'recipeEdit', date });
+
+  return (
+    <>
+      <p className="intro">{ownCount ? `${RECIPES.length} Gerichte von Arta, ${ownCount} von euch` : `${RECIPES.length} einfache, gesunde Gerichte aus aller Welt`}</p>
       <button className="btn soft block" onClick={addRecipe} disabled={!roomLeft}>
         + Eigenes Rezept hinzufügen
       </button>
@@ -234,6 +242,28 @@ export function Food() {
             Für diese Kombination gibt’s noch kein Rezept – probier einen anderen Filter.
           </Empty>
         ))}
+    </>
+  );
+}
+
+export function Food() {
+  const data = useData();
+  const { foodView } = useUI();
+  const open = alive(data.shopping).filter((s) => !s.done).length;
+  return (
+    <section className="screen">
+      <Segmented
+        value={foodView}
+        onChange={nav.setFoodView}
+        options={[
+          ['heute', 'Heute'],
+          ['rezepte', 'Rezepte'],
+          ['einkauf', open ? `Einkauf ${open}` : 'Einkauf'],
+        ]}
+      />
+      {foodView === 'heute' && <FoodDay />}
+      {foodView === 'rezepte' && <Cookbook />}
+      {foodView === 'einkauf' && <Shopping />}
     </section>
   );
 }

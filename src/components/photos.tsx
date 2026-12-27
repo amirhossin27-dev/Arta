@@ -33,7 +33,7 @@ export function PhotoFreqPicker() {
 }
 
 /** Was die Häufigkeiten bedeuten. */
-export const CUPID_FREQ_HINT = 'Oft = alle 2 Min. · Normal = alle 5 Min. · Selten = alle 12 Min. – nur unter „Heute“ und „Liebe“.';
+export const CUPID_FREQ_HINT = 'Oft = alle 2 Min. · Normal = alle 5 Min. · Selten = alle 12 Min. – nur unter „Heute“ und „Wir“.';
 
 function PhotoTile({ photo }: { photo: Photo }) {
   const { partner } = usePeople();
@@ -48,7 +48,7 @@ function PhotoTile({ photo }: { photo: Photo }) {
   );
 }
 
-/** „Unsere Fotos“ unter Liebe: Fotos hinzufügen, ansehen und einstellen, wie oft Amor sie bringt. */
+/** „Unsere Fotos“ unter Wir: Fotos hinzufügen, ansehen und einstellen, wie oft Amor sie bringt. */
 export function PhotoAlbum() {
   const data = useData();
   const { partner } = usePeople();
@@ -128,7 +128,7 @@ export function PhotoAlbum() {
       />
       {photos.length === 0 ? (
         <Empty emoji="🖼️" title="Noch keine gemeinsamen Fotos">
-          <p>Füge eure Lieblingsbilder hinzu – alle paar Minuten fliegt dann ein kleiner Amor über „Heute“ und „Liebe“. Tipp ihn an, und er schießt eins davon aus einem Herz hervor. 💘</p>
+          <p>Füge eure Lieblingsbilder hinzu – alle paar Minuten fliegt dann ein kleiner Amor über „Heute“ und „Wir“. Tipp ihn an, und er schießt eins davon aus einem Herz hervor. 💘</p>
           <button className="btn primary" onClick={() => fileRef.current?.click()} disabled={!!progress}>
             📷 Fotos auswählen
           </button>

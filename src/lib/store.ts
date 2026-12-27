@@ -147,7 +147,7 @@ function write(key: string, value: unknown) {
     if (warnedFull) return;
     warnedFull = true;
     setTimeout(
-      () => showLove({ emoji: '⚠️', title: 'Speicher voll', text: 'Arta kann auf diesem Handy gerade nichts mehr speichern. Sichere deine Daten unter ⚙️ → „Backup sichern“.', big: true, tone: 'info' }),
+      () => showLove({ emoji: '⚠️', title: 'Speicher voll', text: 'Arta kann auf diesem Handy gerade nichts mehr speichern. Sichere deine Daten in den Einstellungen mit „Backup sichern“.', big: true, tone: 'info' }),
       1500,
     );
   }
@@ -867,6 +867,10 @@ export const actions = {
 
   markDailyPopup(date: string) {
     commitDevice({ lastDailyPopup: date });
+  },
+
+  markTipPopup(date: string) {
+    commitDevice({ lastTipPopup: date });
   },
 
   markSynced() {

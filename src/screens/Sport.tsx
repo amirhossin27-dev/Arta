@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { EXERCISES, MUSCLE_BY_ID, MUSCLES, PLACE_LABEL, type ExerciseCategory, type Muscle } from '../data/exercises';
 import { ExerciseCard, MuscleCheck, PlanRow } from '../components/exercise';
+import { WeekBar } from '../components/goals';
 import { StepsCard } from '../components/steps';
 import { Chips, Empty, Segmented, WeekStrip } from '../components/ui';
 import { dailyUnits } from '../lib/daily';
@@ -62,9 +63,10 @@ export function Sport() {
 
   return (
     <section className="screen">
-      <div className="hero hero-sport" data-deco="💪">
-        <p className="eyebrow">{relativeDay(date)}</p>
-        <h1>Bewegung, die verbindet</h1>
+      <WeekBar />
+
+      <div className="hero hero-ich">
+        <h2>{relativeDay(date)}</h2>
         <div className="hero-stats">
           <div>
             <b>

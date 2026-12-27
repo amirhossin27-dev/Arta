@@ -5,9 +5,9 @@ import { diffDays, formatDateTime, fromKey, weekdayShort } from '../lib/date';
 import {
   ALARMS_ALLDAY,
   ALARMS_TIMED,
-  anniversaryYears,
   countdown,
   EVENT_KINDS,
+  occurrenceTitle,
   past,
   REPEAT_LABEL,
   timeText,
@@ -38,14 +38,8 @@ function DateBadge({ date, today }: { date: string; today: string }) {
   );
 }
 
-function titleOf(o: Occurrence): string {
-  if (!o.virtual) return o.event.title;
-  const years = anniversaryYears(o);
-  return years > 0 ? `Unser ${years}. Jahrestag` : 'Unser Jahrestag';
-}
-
 /** Der Jahrestag kommt aus den Einstellungen – dort wird er auch geändert. */
-function openOccurrence(o: Occurrence, back?: boolean) {
+export function openOccurrence(o: Occurrence, back?: boolean) {
   if (o.virtual) nav.open({ type: 'settings' });
   else nav.open({ type: 'event', id: o.event.id, back });
 }
@@ -60,7 +54,7 @@ export function EventRow({ o, today, onOpen }: { o: Occurrence; today: string; o
       <DateBadge date={o.start} today={today} />
       <span className="event-main">
         <b>
-          {e.emoji} {titleOf(o)}
+          {e.emoji} {occurrenceTitle(o)}
         </b>
         <span className="muted small">
           {timeText(o, today)}
@@ -76,7 +70,7 @@ export function EventRow({ o, today, onOpen }: { o: Occurrence; today: string; o
   );
 }
 
-/** Karte auf „Heute“: die nächsten Termine. */
+/** Karte unter „Wir“: die nächsten Termine. */
 export function UpcomingCard() {
   const data = useData();
   const today = useToday();
@@ -460,7 +454,7 @@ export function CalendarSheet({ back, onClose }: { back?: boolean; onClose: () =
       {!live ? (
         <div className="notice warn">
           <p>
-            Dafür braucht ihr den <b>Live-Sync</b>: Das Abo liest eure Termine aus eurem gemeinsamen, verschlüsselten Live-Raum. Tippe auf 🔄 und schick {partner.name} einmal den
+            Dafür braucht ihr den <b>Live-Sync</b>: Das Abo liest eure Termine aus eurem gemeinsamen, verschlüsselten Live-Raum. Öffne den Paar-Sync und schick {partner.name} einmal den
             Link.
           </p>
           <button className="btn soft block" onClick={() => nav.open({ type: 'sync' })}>

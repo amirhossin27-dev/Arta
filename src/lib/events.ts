@@ -156,6 +156,12 @@ export function anniversaryYears(o: Occurrence): number {
   return fromKey(o.start).getFullYear() - fromKey(o.event.date).getFullYear();
 }
 
+export function occurrenceTitle(o: Occurrence): string {
+  if (!o.virtual) return o.event.title;
+  const years = anniversaryYears(o);
+  return years > 0 ? `Unser ${years}. Jahrestag` : 'Unser Jahrestag';
+}
+
 /** Neue Termine vom Schatz zwischen zwei Ständen (für die Mitteilungen). */
 export function freshEvents(prev: AppData, next: AppData, from: CalEvent['createdBy'], maxAge: number, now = Date.now()): CalEvent[] {
   return Object.values(next.events ?? {}).filter((e) => !prev.events?.[e.id] && !e.deleted && e.createdBy === from && now - e.createdAt < maxAge);

@@ -12,13 +12,13 @@ import { actions, getData, getDevice, useData, useDevice } from '../lib/store';
 import { fill } from '../lib/text';
 import { other, type Person } from '../lib/types';
 import { nav } from '../lib/ui';
-import { Bar, Chips, ProgressRing, Sheet } from './ui';
+import { Chips, ProgressRing, Sheet } from './ui';
 
 /**
  * Schritte eines Tages – bei dir selbst inklusive der gerade gezählten, noch nicht gespeicherten,
  * und bei beiden inklusive dessen, was Apple Health schon gemeldet hat.
  */
-function useSteps(date: string, person: Person): DaySteps & { counting: boolean } {
+export function useSteps(date: string, person: Person): DaySteps & { counting: boolean } {
   const data = useData();
   const device = useDevice();
   const pedo = usePedometer();
@@ -27,35 +27,6 @@ function useSteps(date: string, person: Person): DaySteps & { counting: boolean 
   const counting = person.id === device.me && pedo.running && pedo.date === date;
   const own = { ...s, count: s.count + (counting ? pedo.pending : 0) };
   return { ...withHealth(own, person.id), counting };
-}
-
-/** Kompakte Schritte-Zeile für „Unser Tag“. */
-export function PersonSteps({ person, isMe, date }: { person: Person; isMe: boolean; date: string }) {
-  const s = useSteps(date, person);
-  const body = (
-    <>
-      <div className="row-between">
-        <span className="muted">
-          👣 {formatSteps(s.count)}
-          {s.counting && <span className="steps-live" aria-label="zählt gerade mit" />}
-        </span>
-        <span className="muted">{s.count >= s.goal ? '🏆' : `/ ${formatSteps(s.goal)}`}</span>
-      </div>
-      <Bar value={s.count} max={s.goal} className="steps" />
-    </>
-  );
-  if (!isMe) {
-    return (
-      <div className="person-steps" aria-label={`${person.name}: ${formatSteps(s.count)} von ${formatSteps(s.goal)} Schritten`}>
-        {body}
-      </div>
-    );
-  }
-  return (
-    <button className="person-steps" onClick={() => nav.open({ type: 'steps', date })} aria-label={`Deine Schritte: ${formatSteps(s.count)} von ${formatSteps(s.goal)} – eintragen`}>
-      {body}
-    </button>
-  );
 }
 
 function StepsRing({ person, isMe, date }: { person: Person; isMe: boolean; date: string }) {

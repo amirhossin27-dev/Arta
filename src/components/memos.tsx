@@ -89,7 +89,7 @@ function TemplateChips({ onPick, active }: { onPick: (t: MemoTemplate) => void; 
   );
 }
 
-/** Karte auf „Heute“: angepinnte und zuletzt geänderte Notizen. */
+/** Karte unter „Wir“: angepinnte und zuletzt geänderte Notizen. */
 export function MemosCard() {
   const data = useData();
   const all = sortedMemos(data);

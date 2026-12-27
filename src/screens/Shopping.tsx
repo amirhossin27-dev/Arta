@@ -31,6 +31,7 @@ function ShopRow({ item, onToggle }: { item: ShoppingItem; onToggle: (item: Shop
   );
 }
 
+/** Ansicht „Einkauf“ unter Essen. */
 export function Shopping() {
   const data = useData();
   const { me, partner } = usePeople();
@@ -84,15 +85,7 @@ export function Shopping() {
   };
 
   return (
-    <section className="screen">
-      <div className="hero hero-shop" data-deco="🛒">
-        <p className="eyebrow">Gemeinsam einkaufen</p>
-        <h1>Unsere Einkaufsliste</h1>
-        <p className="hero-sub">
-          {open.length} offen · {inCart.length} im Wagen
-        </p>
-      </div>
-
+    <>
       <form className="add-form" onSubmit={add}>
         <input
           value={text}
@@ -171,6 +164,6 @@ export function Shopping() {
       <p className="hint center">
         {me.emoji} und {partner.emoji} zeigen, wer etwas auf die Liste gesetzt hat. Kategorien erkennt Arta automatisch.
       </p>
-    </section>
+    </>
   );
 }
