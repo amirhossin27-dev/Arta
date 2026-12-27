@@ -10,7 +10,10 @@ import { Cupid } from './components/Cupid';
 import { CrashGuard, SheetCrashed, TabCrashed } from './components/CrashGuard';
 import { DiaryEditSheet, DiaryEntrySheet, DiaryMonthSheet } from './components/diary';
 import { PhotoSheet } from './components/photos';
-import { CheerSheet, CoupleSheet, SettingsSheet, SyncSheet } from './components/sheets';
+import { NoteSheet } from './components/notes';
+import { PersonSheet } from './components/person';
+import { CheerSheet, SettingsSheet, SyncSheet } from './components/sheets';
+import { PageHead, PlusSheet, TabBar, TABS } from './components/shell';
 import { StreakSheet, WeekGoalSheet } from './components/goals';
 import { HealthSheet } from './components/healthSetup';
 import { CalendarSheet, EventSheet, EventsSheet } from './components/events';
@@ -21,8 +24,10 @@ import { StepsSheet, useStepMoments } from './components/steps';
 import { dailyLove } from './lib/daily';
 import { todayKey } from './lib/date';
 import { unseenEntries } from './lib/diary';
-import { cls, usePeople, useToday, useVisible } from './lib/hooks';
-import { useLive, useLiveStatus } from './lib/live';
+import { isUnseen } from './lib/memos';
+import { dailyTip } from './lib/routines';
+import { useToday, useVisible } from './lib/hooks';
+import { useLive } from './lib/live';
 import { showLove } from './lib/love';
 import { pickRandom } from './lib/random';
 import { alive, pendingSurprises, unreadNotes } from './lib/stats';
@@ -34,18 +39,8 @@ import { Food } from './screens/Food';
 import { Games } from './screens/Games';
 import { Love } from './screens/Love';
 import { Onboarding } from './screens/Onboarding';
-import { Shopping } from './screens/Shopping';
 import { Sport } from './screens/Sport';
 import { Today } from './screens/Today';
-
-const TABS: { id: Tab; label: string; emoji: string }[] = [
-  { id: 'heute', label: 'Heute', emoji: '🏠' },
-  { id: 'sport', label: 'Sport', emoji: '💪' },
-  { id: 'essen', label: 'Essen', emoji: '🥗' },
-  { id: 'einkauf', label: 'Einkauf', emoji: '🛒' },
-  { id: 'liebe', label: 'Liebe', emoji: '💞' },
-  { id: 'spiele', label: 'Spiele', emoji: '🎮' },
-];
 
 const POPUP_INTERVAL = { oft: 90_000, normal: 4 * 60_000, selten: 10 * 60_000 } as const;
 
@@ -119,6 +114,14 @@ function useLoveMoments(onboarded: boolean) {
       interval = window.setInterval(() => {
         if (document.visibilityState !== 'visible' || busy()) return;
         if (revealSurprise()) return;
+        // Einmal am Tag ein Gesundheitstipp statt eines Liebesgrußes – nachlesen kann man ihn unter „Routinen und Tipps“.
+        const today = todayKey();
+        if (getDevice().lastTipPopup !== today) {
+          const tip = dailyTip(today);
+          actions.markTipPopup(today);
+          showLove({ emoji: tip.emoji, title: tip.title, text: tip.text, tone: 'food', duration: 12_000 });
+          return;
+        }
         showLove({ emoji: pickRandom(['💗', '💞', '✨', '🌷', '💌', '🥰']), text: fill(pickRandom(RANDOM_POPUPS), currentNames()), tone: 'love' });
       }, POPUP_INTERVAL[device.popupFreq]);
     }
@@ -134,6 +137,7 @@ function useOpenFromNotification() {
   useEffect(() => {
     const go = (tab: unknown) => {
       if (tab === 'tagebuch') return nav.openDiary();
+      if (tab === 'einkauf') return nav.openFood('einkauf');
       if (!TABS.some((t) => t.id === tab)) return;
       if (tab === 'liebe') nav.setLoveView('wir');
       nav.setTab(tab as Tab);
@@ -165,10 +169,8 @@ export default function App() {
   const data = useData();
   const device = useDevice();
   const ui = useUI();
-  const { me, partner } = usePeople();
   const linkCode = useSyncLink();
   const live = useLive();
-  const liveStatus = useLiveStatus();
   useLoveMoments(device.onboarded);
   useStepMoments(device.onboarded);
   useRoutineReminders(device.onboarded);
@@ -200,54 +202,26 @@ export default function App() {
   }
 
   const unread = alive(data.notes).filter((n) => n.to === device.me && !n.seen && !n.surprise).length;
-  const openShopping = alive(data.shopping).filter((s) => !s.done).length;
   const diaryNew = unseenEntries(data, other(device.me), device.diarySeen).size;
-  const badges: Partial<Record<Tab, number>> = { liebe: unread + diaryNew, einkauf: openShopping };
+  const memosNew = alive(data.memos).some((m) => isUnseen(data, m, device.me, device.memosSeen));
+  const news = { liebe: unread + diaryNew > 0 || memosNew ? `Neues von ${data.persons[other(device.me)].name}` : undefined };
   const close = nav.close;
   const sheet = ui.sheet;
 
   return (
     <div className="app" data-tab={ui.tab}>
-      <header className="topbar">
-        <button className="brand" onClick={() => nav.setTab('heute')}>
-          <span className="brand-heart">❤</span> Arta
-        </button>
-        <div className="topbar-actions">
-          <button className="couple-chip" onClick={() => nav.open({ type: 'couple' })} aria-label={`Wir zwei: du bist ${me.name}`}>
-            <span className="avatar sm active">{me.emoji}</span>
-            <span className="couple-chip-heart">♥</span>
-            <span className="avatar sm">{partner.emoji}</span>
-          </button>
-          <button className="icon-btn sync-btn" onClick={() => nav.open({ type: 'sync' })} aria-label={live ? `Paar-Sync (live: ${liveStatus.state})` : 'Paar-Sync'}>
-            🔄
-            {live && <span className={cls('live-dot', liveStatus.state)} aria-hidden="true" />}
-          </button>
-          <button className="icon-btn" onClick={() => nav.open({ type: 'settings' })} aria-label="Einstellungen">
-            ⚙️
-          </button>
-        </div>
-      </header>
-
       <main key={ui.tab}>
+        <PageHead tab={ui.tab} />
         <CrashGuard fallback={(retry) => <TabCrashed retry={retry} />}>
           {ui.tab === 'heute' && <Today />}
           {ui.tab === 'sport' && <Sport />}
           {ui.tab === 'essen' && <Food />}
-          {ui.tab === 'einkauf' && <Shopping />}
           {ui.tab === 'liebe' && <Love />}
           {ui.tab === 'spiele' && <Games />}
         </CrashGuard>
       </main>
 
-      <nav className="tabbar" aria-label="Bereiche">
-        {TABS.map((t) => (
-          <button key={t.id} className={cls('tab', ui.tab === t.id && 'active')} data-tab={t.id} onClick={() => nav.setTab(t.id)} aria-current={ui.tab === t.id ? 'page' : undefined}>
-            <span className="tab-icon">{t.emoji}</span>
-            <span className="tab-label">{t.label}</span>
-            {!!badges[t.id] && <span className="tab-badge">{badges[t.id]}</span>}
-          </button>
-        ))}
-      </nav>
+      <TabBar tab={ui.tab} news={news} />
 
       {/* Stürzt ein Fenster oder Spiel ab, geht nur dieses zu – neues Fenster, neuer Versuch. */}
       <CrashGuard key={sheet?.type ?? 'zu'} fallback={() => <SheetCrashed onClose={close} />}>
@@ -259,7 +233,9 @@ export default function App() {
         {sheet?.type === 'sync' && <SyncSheet code={sheet.code} onClose={close} />}
         {sheet?.type === 'settings' && <SettingsSheet onClose={close} />}
         {sheet?.type === 'cheer' && <CheerSheet onClose={close} />}
-        {sheet?.type === 'couple' && <CoupleSheet onClose={close} />}
+        {sheet?.type === 'person' && <PersonSheet key={sheet.who} who={sheet.who} onClose={close} />}
+        {sheet?.type === 'plus' && <PlusSheet onClose={close} />}
+        {sheet?.type === 'note' && <NoteSheet onClose={close} />}
         {sheet?.type === 'weekGoal' && <WeekGoalSheet onClose={close} />}
         {sheet?.type === 'streak' && <StreakSheet onClose={close} />}
         {sheet?.type === 'steps' && <StepsSheet date={sheet.date} onClose={close} />}

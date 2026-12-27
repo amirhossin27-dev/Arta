@@ -13,7 +13,7 @@ import {
   type TipCategory,
 } from '../data/health';
 import { todayKey } from '../lib/date';
-import { cls, usePeople, useToday } from '../lib/hooks';
+import { cls, usePeople } from '../lib/hooks';
 import { openIcs, useRelayCalendar } from '../lib/ics';
 import { heartBurst, showLove } from '../lib/love';
 import { notifyActive, showLocal } from '../lib/notify';
@@ -37,7 +37,7 @@ import {
 import { SLOT_LABEL } from '../lib/stats';
 import { actions, getData, getDevice, useData } from '../lib/store';
 import { other, type Person, type Routine } from '../lib/types';
-import { nav, type SheetState } from '../lib/ui';
+import type { SheetState } from '../lib/ui';
 import { Chips, Segmented, Sheet } from './ui';
 
 const timeLabel = (r: { time: string }) => `${SLOT_LABEL[slotOf(r.time)].emoji} ${r.time}`;
@@ -62,7 +62,8 @@ function addPreset(id: string, e?: MouseEvent) {
   showLove({ emoji: p.emoji, title: `${p.name} ist jetzt deine Routine`, text: `Arta erinnert dich täglich um ${p.time}. 💚`, tone: 'food' });
 }
 
-function toggleRoutine(r: Routine, date: string, done: boolean, e: MouseEvent) {
+/** Eine Routine abhaken (mit kleiner Feier) oder wieder öffnen. */
+export function toggleRoutine(r: Routine, date: string, done: boolean, e: MouseEvent) {
   actions.setRoutineDone(date, r.id, done);
   if (!done) return;
   heartBurst(e, '💚', 6);
@@ -72,26 +73,10 @@ function toggleRoutine(r: Routine, date: string, done: boolean, e: MouseEvent) {
   }
 }
 
-// ───── Heute-Karte ─────
+// ───── Der Tag vom Schatz ─────
 
-function RoutineRow({ r, done, date }: { r: Routine; done: boolean; date: string }) {
-  return (
-    <div className={cls('plan-row routine-row', done && 'done')}>
-      <button className="check" onClick={(e) => toggleRoutine(r, date, !done, e)} aria-label={done ? `${r.name} wieder öffnen` : `${r.name} abhaken`}>
-        {done ? '✓' : ''}
-      </button>
-      <button className="plan-info" onClick={(e) => toggleRoutine(r, date, !done, e)}>
-        <b>{routineLabel(r)}</b>
-        <span className="muted">
-          {timeLabel(r)}
-          {r.remind ? ' · 🔔' : ''}
-        </span>
-      </button>
-    </div>
-  );
-}
-
-function PartnerRoutines({ partner, date }: { partner: Person; date: string }) {
+/** Die Routinen vom Schatz: sehen, was geschafft ist, und liebevoll an offene erinnern. */
+export function PartnerRoutines({ partner, date }: { partner: Person; date: string }) {
   const data = useData();
   const s = routineStatus(data, date, partner.id);
   const [nudged, setNudged] = useState<Set<string>>(new Set());
@@ -148,67 +133,6 @@ function TipBody({ tip, mine }: { tip: HealthTip; mine: Routine[] }) {
           </button>
         ))}
     </>
-  );
-}
-
-/** „🌿 Gesundheit“ unter Heute: Tipp des Tages, eigene Routinen zum Abhaken und die vom Schatz. */
-export function HealthCard() {
-  const data = useData();
-  const today = useToday();
-  const { me, partner } = usePeople();
-  const [offset, setOffset] = useState(0);
-  const tip = dailyTip(today, offset);
-  const mine = routineStatus(data, today, me.id);
-  return (
-    <div className="card health-card">
-      <div className="card-head">
-        <h2>🌿 Gesundheit</h2>
-        <button className="link" onClick={() => nav.open({ type: 'gesund' })}>
-          Routinen & Tipps
-        </button>
-      </div>
-
-      <div className="health-tip">
-        <span className="health-tip-emoji" aria-hidden="true">
-          {tip.emoji}
-        </span>
-        <div className="health-tip-body">
-          <p className="eyebrow">{offset ? 'Noch ein Tipp' : 'Tipp des Tages'}</p>
-          <TipBody tip={tip} mine={mine.routines} />
-        </div>
-        <button className="icon-btn small health-tip-next" onClick={() => setOffset((o) => o + 1)} aria-label="Noch ein Tipp">
-          🔀
-        </button>
-      </div>
-
-      <div className="routine-head">
-        <h3>Meine Routinen</h3>
-        {mine.routines.length > 0 && (
-          <span className={cls('routine-count', allDone(mine) && 'all')}>
-            {mine.done.size}/{mine.routines.length}
-          </span>
-        )}
-      </div>
-      {mine.routines.length === 0 ? (
-        <div className="empty small">
-          <p>Kleine tägliche Dinge nur für dich – z. B. ☀️ Vitamin D zum Frühstück oder 🌿 Schwarzkümmelöl am Abend. Arta erinnert dich daran.</p>
-          <div className="routine-chips">
-            {['vitamin-d', 'schwarzkuemmel', 'vitamine', 'wasser'].map((id) => (
-              <button key={id} className="routine-chip open" onClick={(e) => addPreset(id, e)}>
-                + {routineLabel(PRESET_BY_ID[id])}
-              </button>
-            ))}
-            <button className="routine-chip" onClick={() => nav.open({ type: 'gesund' })}>
-              Mehr …
-            </button>
-          </div>
-        </div>
-      ) : (
-        mine.routines.map((r) => <RoutineRow key={r.id} r={r} done={mine.done.has(r.id)} date={today} />)
-      )}
-
-      <PartnerRoutines partner={partner} date={today} />
-    </div>
   );
 }
 
@@ -343,7 +267,7 @@ function RoutinesView() {
   const open = ROUTINE_PRESETS.filter((p) => !mine.some((r) => r.id === p.id));
   return (
     <>
-      <p className="muted">Deine täglichen kleinen Dinge für dich. Abhaken kannst du sie unter 🏠 Heute – {partner.name} sieht, was du geschafft hast, und kann dich liebevoll erinnern.</p>
+      <p className="muted">Deine täglichen kleinen Dinge für dich. Abhaken kannst du sie unter „Heute“ – {partner.name} sieht, was du geschafft hast, und kann dich liebevoll erinnern.</p>
       {mine.map((r) => (
         <RoutineEditor key={r.id} r={r} route={route} />
       ))}
@@ -367,7 +291,7 @@ function RoutinesView() {
       {mine.length < MAX_ROUTINES && <CustomRoutine />}
       <div className="notice info small">
         <b>So erinnert dich Arta</b>
-        <span>🔔 Zur Uhrzeit kommt eine kleine Einblendung, sobald Arta offen ist – und eine Mitteilung, solange Arta im Hintergrund läuft ({notifyActive() ? 'Mitteilungen sind an' : 'Mitteilungen in ⚙️ Einstellungen einschalten'}).</span>
+        <span>🔔 Zur Uhrzeit kommt eine kleine Einblendung, sobald Arta offen ist – und eine Mitteilung, solange Arta im Hintergrund läuft ({notifyActive() ? 'Mitteilungen sind an' : 'Mitteilungen in den Einstellungen einschalten'}).</span>
         <span>📅 Damit sich dein Handy auch bei geschlossener App meldet: „Kalender“ legt einen täglichen Termin mit Hinweis an.</span>
       </div>
     </>
@@ -379,7 +303,8 @@ function TipsView() {
   const { me } = usePeople();
   const [cat, setCat] = useState<TipCategory | 'alle'>('alle');
   const mine = routineStatus(data, todayKey(), me.id).routines;
-  const tips = cat === 'alle' ? HEALTH_TIPS : HEALTH_TIPS.filter((t) => t.category === cat);
+  const best = dailyTip(todayKey());
+  const tips = cat === 'alle' ? [best, ...HEALTH_TIPS.filter((t) => t.id !== best.id)] : HEALTH_TIPS.filter((t) => t.category === cat);
   return (
     <>
       <div className="health-filter">
@@ -392,6 +317,7 @@ function TipsView() {
               {t.emoji}
             </span>
             <div className="health-tip-body">
+              {cat === 'alle' && t.id === best.id && <p className="eyebrow">Tipp des Tages</p>}
               <TipBody tip={t} mine={mine} />
             </div>
           </div>
@@ -456,7 +382,7 @@ export function useRoutineReminders(onboarded: boolean) {
       showLove({
         emoji: due[0].emoji,
         title: one ? 'Kleine Erinnerung für dich' : 'Zeit für deine Routinen',
-        text: one ? fillRoutine(pickRandom(ROUTINE_REMINDERS), due[0], n) : `${due.map(routineLabel).join(' · ')} – abhaken unter 🏠 Heute. 💚`,
+        text: one ? fillRoutine(pickRandom(ROUTINE_REMINDERS), due[0], n) : `${due.map(routineLabel).join(' · ')} – abhaken unter „Heute“. 💚`,
         tone: 'food',
         duration: 6000,
       });

@@ -11,7 +11,7 @@ import { nav, useUI } from '../lib/ui';
 
 /** Der erste Flug nach dem Öffnen – nach der Begrüßung, aber bevor man die App wieder zumacht. */
 const FIRST_DELAY = 25_000;
-/** Erst wenn man so lange unter „Heute“ oder „Liebe“ ist (ohne offenes Fenster), kommt Amor. */
+/** Erst wenn man so lange unter „Heute“ oder „Wir“ ist (ohne offenes Fenster), kommt Amor. */
 const SETTLE = 2500;
 /** Bis dahin zeigt Amor „Tipp mich an!“. */
 const HINT_TAPS = 3;
@@ -37,7 +37,7 @@ interface Shot {
 }
 
 /**
- * Alle paar Minuten fliegt ein kleiner Amor über „Heute“ und „Liebe“. Wer ihn antippt, sieht ihn
+ * Alle paar Minuten fliegt ein kleiner Amor über „Heute“ und „Wir“. Wer ihn antippt, sieht ihn
  * einen Pfeil in ein Riesenherz schießen – daraus öffnet sich eins eurer Fotos im Vollbild.
  */
 export function Cupid() {
@@ -512,7 +512,7 @@ function CupidShot({ shot, onDone }: { shot: Shot; onDone: () => void }) {
                 <p className="cupid-note-hint">Eure Fotos sind noch unterwegs – beim nächsten Mal bringe ich eins mit. – Amor</p>
               ) : (
                 <>
-                  <p className="cupid-note-hint">Noch keine gemeinsamen Fotos? Legt welche unter „Liebe“ an – dann zeige ich sie euch hier. – Amor</p>
+                  <p className="cupid-note-hint">Noch keine gemeinsamen Fotos? Legt welche unter „Wir“ an – dann zeige ich sie euch hier. – Amor</p>
                   {showing && (
                     <button
                       className="btn primary"

@@ -448,6 +448,8 @@ export interface DeviceState {
   /** So oft wurde Amor schon angetippt – bis dahin zeigt er „Tipp mich an!“. */
   cupidTaps?: number;
   lastDailyPopup?: string;
+  /** An diesem Tag kam der Gesundheitstipp schon als Einblendung. */
+  lastTipPopup?: string;
   lastSyncAt?: number;
   /** Retro-Sounds in den Spielen (Standard: an). */
   sound?: boolean;

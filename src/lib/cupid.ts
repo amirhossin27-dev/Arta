@@ -1,5 +1,5 @@
 /**
- * Amor fliegt ab und zu über „Heute“ und „Liebe“. Hier steckt die Geometrie dazu: seine Flugbahn,
+ * Amor fliegt ab und zu über „Heute“ und „Wir“. Hier steckt die Geometrie dazu: seine Flugbahn,
  * wohin er zielt und das Herz, aus dem sich das Foto öffnet.
  */
 

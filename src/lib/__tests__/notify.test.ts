@@ -27,7 +27,7 @@ describe('Mitteilungen: Texte', () => {
 
   it('neuer Termin vom Schatz', () => {
     const e = { id: 'e1', title: 'Kino', emoji: '🎬', date: '2026-10-30', time: '20:00', who: 'both' as const, tz: 'Europe/Berlin', createdBy: 'b' as const, createdAt: NOW, updatedAt: NOW };
-    expect(eventMessage(e, 'Sara', '2026-10-26')).toEqual({ title: '📅 Neuer Termin von Sara', body: '🎬 Kino · Fr, 30. Okt., 20:00 Uhr', tag: 'event-e1', tab: 'heute' });
+    expect(eventMessage(e, 'Sara', '2026-10-26')).toEqual({ title: '📅 Neuer Termin von Sara', body: '🎬 Kino · Fr, 30. Okt., 20:00 Uhr', tag: 'event-e1', tab: 'liebe' });
   });
 
   it('verrät Überraschungen nicht', () => {

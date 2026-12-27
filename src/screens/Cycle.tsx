@@ -197,7 +197,7 @@ function CycleHero({ c }: { c: CycleData }) {
   };
 
   return (
-    <div className="hero hero-cycle" data-phase={t.phase ?? 'none'} data-deco={phase?.emoji ?? '🌸'}>
+    <div className="hero hero-cycle">
       <p className="eyebrow">
         {isOwner ? 'Mein Zyklus' : `Zyklus von ${owner.name}`}
         {ttc && ' · 🍼 Kinderwunsch'}
@@ -215,11 +215,7 @@ function CycleHero({ c }: { c: CycleData }) {
             <span>von {L}</span>
           </ProgressRing>
           <div className="cycle-hero-text">
-            {phase && (
-              <h1>
-                {phase.emoji} {phase.name}
-              </h1>
-            )}
+            {phase && <h1>{phase.name}</h1>}
             <p className="hero-sub">{phase?.season} · {phase?.short}</p>
           </div>
         </div>
@@ -1126,19 +1122,26 @@ export function Cycle() {
   );
 }
 
-/** Kleiner Hinweis auf der Heute-Seite. */
-export function CycleTodayCard() {
+export interface CycleToday {
+  /** Wessen Zyklus? */
+  owner: PersonId;
+  status: string;
+  tip: string;
+}
+
+/** Zyklustag, Phase und ein Tipp für heute – für die Person selbst oder für ihren Schatz formuliert. */
+export function useCycleToday(): CycleToday | undefined {
   const data = useData();
   const device = useDevice();
   const today = useToday();
   const c = getCycle(data, today);
-  if (!c?.last || !c.todayInfo.phase) return null;
+  if (!c?.last || !c.todayInfo.phase) return undefined;
   const isOwner = device.me === c.owner;
   const names = { name: data.persons[c.owner].name, partner: data.persons[other(c.owner)].name };
   const phase = PHASES[c.todayInfo.phase];
   const ttc = c.settings.ttc ? ttcStatus(data, c) : undefined;
   const source = ttc ? TTC_STAGES[ttc.stage] : phase;
-  const tip = pickSeeded(isOwner ? source.self : source.partner, `${today}-today-${isOwner}`);
+  const tip = fillCycle(pickSeeded(isOwner ? source.self : source.partner, `${today}-today-${isOwner}`), names);
   const untilNext = c.next ? diffDays(today, c.next) : undefined;
   const chance = c.todayInfo.fertility && CHANCE_LABEL[c.todayInfo.fertility];
   const ttcLine =
@@ -1151,27 +1154,16 @@ export function CycleTodayCard() {
           : ttc?.stage === 'warten'
             ? `Test in ${ttc.days} ${ttc.days === 1 ? 'Tag' : 'Tagen'} sinnvoll`
             : ttc?.stage === 'test'
-              ? 'Zeit für einen Test 🧪'
+              ? 'Zeit für einen Test'
               : undefined;
   const status = ttcLine
     ? ttcLine
     : c.current
-    ? `Periode · Tag ${diffDays(c.current.start, today) + 1}`
-    : c.lateBy > 0
-      ? `Periode seit ${c.lateBy} ${c.lateBy === 1 ? 'Tag' : 'Tagen'} überfällig`
-      : untilNext !== undefined && untilNext <= 3
-        ? `Periode kommt voraussichtlich ${inDays(untilNext)}`
-        : `Zyklustag ${c.todayInfo.cycleDay} · ${phase.name}`;
-  return (
-    <button className="card cycle-today" data-phase={c.todayInfo.phase} onClick={nav.openCycle}>
-      <span className="cycle-today-emoji">{ttcLine ? source.emoji : phase.emoji}</span>
-      <span className="cycle-today-text">
-        <b>
-          {isOwner ? 'Dein Zyklus' : names.name}: {status}
-        </b>
-        <span className="muted small">💡 {fillCycle(tip, names)}</span>
-      </span>
-      <span className="muted">›</span>
-    </button>
-  );
+      ? `Periode, Tag ${diffDays(c.current.start, today) + 1}`
+      : c.lateBy > 0
+        ? `Periode seit ${c.lateBy} ${c.lateBy === 1 ? 'Tag' : 'Tagen'} überfällig`
+        : untilNext !== undefined && untilNext <= 3
+          ? `Periode voraussichtlich ${inDays(untilNext)}`
+          : `Tag ${c.todayInfo.cycleDay}, ${phase.name}`;
+  return { owner: c.owner, status, tip };
 }

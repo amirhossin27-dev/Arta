@@ -274,47 +274,6 @@ export function CheerSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-// ───────────────────────── Wir zwei ─────────────────────────
-
-/** Wer ist wer? Jedes Handy gehört fest einer Person – hier wird nur angezeigt, nicht gewechselt. */
-export function CoupleSheet({ onClose }: { onClose: () => void }) {
-  const device = useDevice();
-  const { me, partner } = usePeople();
-  const linked = !!device.live?.linkedAt || !!device.lastSyncAt;
-  const go = (sheet: 'settings' | 'sync') => {
-    onClose();
-    nav.open({ type: sheet });
-  };
-  return (
-    <Sheet title="💑 Wir zwei" onClose={onClose}>
-      <div className="who-grid">
-        <div className="who-btn active">
-          <span className="avatar huge">{me.emoji}</span>
-          <b>{me.name}</b>
-          <span className="muted small">Das bist du</span>
-        </div>
-        <div className="who-btn">
-          <span className="avatar huge">{partner.emoji}</span>
-          <b>{partner.name}</b>
-          <span className="muted small">auf dem eigenen Handy</span>
-        </div>
-      </div>
-      <p className="hint">
-        Dieses Handy gehört dir. Jeder steuert in Arta nur sich selbst – {partner.name} plant und trägt auf dem eigenen Handy ein, und du siehst es hier über den Paar-Sync.
-        {!linked && ` Schick ${partner.name} dafür über 🔄 einmal einen Link.`}
-      </p>
-      <div className="btn-row">
-        <button className="btn soft" onClick={() => go('settings')}>
-          ⚙️ Mein Profil
-        </button>
-        <button className="btn soft" onClick={() => go('sync')}>
-          🔄 Paar-Sync
-        </button>
-      </div>
-    </Sheet>
-  );
-}
-
 // ───────────────────────── Einstellungen ─────────────────────────
 
 function KcalHelper({ person, onDone }: { person: Person; onDone: () => void }) {
@@ -527,7 +486,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             🔥 Paar-Serie im Detail
           </button>
         </div>
-        <p className="hint">Tipp: Auf „Heute“ einfach die 🔥- oder 🎯-Kachel antippen.</p>
+        <p className="hint">Tipp: Beides steht auch oben unter „Sport“, antippen genügt.</p>
       </div>
 
       <h3>💗 Liebes-Einblendungen</h3>
@@ -548,7 +507,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
       <h3>💘 Amor mit euren Fotos</h3>
       <div className="inset">
-        <p className="muted small">Unter „Heute“ und „Liebe“ fliegt ab und zu ein kleiner Amor vorbei. Tippst du ihn an, schießt er seinen Pfeil in ein Herz und zeigt dir eins eurer Fotos. Wie oft soll er kommen?</p>
+        <p className="muted small">Unter „Heute“ und „Wir“ fliegt ab und zu ein kleiner Amor vorbei. Tippst du ihn an, schießt er seinen Pfeil in ein Herz und zeigt dir eins eurer Fotos. Wie oft soll er kommen?</p>
         <PhotoFreqPicker />
         <p className="hint">{CUPID_FREQ_HINT}</p>
         <button
@@ -559,7 +518,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             nav.setTab('liebe');
           }}
         >
-          🖼️ Zum Fotoalbum (unter Liebe)
+          🖼️ Zum Fotoalbum (unter Wir)
         </button>
       </div>
 
@@ -568,7 +527,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
       <h3>📅 Termine & iPhone-Kalender</h3>
       <div className="inset">
-        <p className="muted small">Gemeinsame Termine tragt ihr unter „Heute“ bei „Unsere Termine“ ein. Hier holst du sie dir auch in den Kalender deines iPhones.</p>
+        <p className="muted small">Gemeinsame Termine tragt ihr über den Plus-Knopf ein, die ganze Liste steht unter „Wir“. Hier holst du sie dir auch in den Kalender deines iPhones.</p>
         <div className="btn-row">
           <button
             className="btn soft"

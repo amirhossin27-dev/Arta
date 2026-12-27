@@ -3,7 +3,8 @@ import type { GameId } from '../games/registry';
 import { todayKey } from './date';
 import type { DiaryKind, MealType } from './types';
 
-export type Tab = 'heute' | 'sport' | 'essen' | 'einkauf' | 'liebe' | 'spiele';
+export type Tab = 'heute' | 'sport' | 'essen' | 'liebe' | 'spiele';
+export type FoodView = 'heute' | 'rezepte' | 'einkauf';
 export type LoveView = 'wir' | 'tagebuch' | 'zyklus';
 
 export type SheetState =
@@ -16,7 +17,11 @@ export type SheetState =
   | { type: 'sync'; code?: string }
   | { type: 'settings' }
   | { type: 'cheer' }
-  | { type: 'couple' }
+  /** „Dein Tag“ bzw. der Tag vom Schatz (die zwei Avatare oben rechts). */
+  | { type: 'person'; who: 'ich' | 'schatz' }
+  /** Der rote Plus-Knopf: alles, was man eintragen kann. */
+  | { type: 'plus' }
+  | { type: 'note' }
   | { type: 'weekGoal' }
   | { type: 'streak' }
   | { type: 'steps'; date: string }
@@ -43,10 +48,11 @@ interface UIState {
   sheet: SheetState | null;
   sportDate: string;
   foodDate: string;
+  foodView: FoodView;
   loveView: LoveView;
 }
 
-let state: UIState = { tab: 'heute', sheet: null, sportDate: todayKey(), foodDate: todayKey(), loveView: 'wir' };
+let state: UIState = { tab: 'heute', sheet: null, sportDate: todayKey(), foodDate: todayKey(), foodView: 'heute', loveView: 'wir' };
 const listeners = new Set<() => void>();
 /** Welcher Tag gerade „heute“ ist – Sport und Essen starten auf diesem Tag. */
 let shownToday = state.sportDate;
@@ -100,15 +106,24 @@ export const nav = {
   setFoodDate(foodDate: string) {
     set({ foodDate });
   },
+  setFoodView(foodView: FoodView) {
+    set({ foodView });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  },
   setLoveView(loveView: LoveView) {
     set({ loveView });
   },
-  /** Direkt ins Beziehungstagebuch unter „Liebe“ springen. */
+  /** Direkt zu einer Ansicht unter „Essen“ springen, z. B. zur Einkaufsliste. */
+  openFood(foodView: FoodView) {
+    set({ foodView });
+    nav.setTab('essen');
+  },
+  /** Direkt ins Beziehungstagebuch unter „Wir“ springen. */
   openDiary() {
     set({ loveView: 'tagebuch' });
     nav.setTab('liebe');
   },
-  /** Direkt in den Periodenkalender unter „Liebe“ springen. */
+  /** Direkt in den Periodenkalender unter „Wir“ springen. */
   openCycle() {
     set({ loveView: 'zyklus' });
     nav.setTab('liebe');

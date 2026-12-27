@@ -34,7 +34,7 @@ function WeekCard({ today }: { today: string }) {
   );
 }
 
-/** Reiter „📖 Tagebuch“ unter Liebe: heute eintragen, die Woche auf einen Blick und alle Einträge. */
+/** Reiter „Tagebuch“ unter Wir: heute eintragen, die Woche auf einen Blick und alle Einträge. */
 export function Diary() {
   const data = useData();
   const device = useDevice();

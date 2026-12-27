@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { addDays, fromKey, startOfWeek, todayKey, weekdayShort } from '../lib/date';
 import { cls } from '../lib/hooks';
+import { Icon } from './icons';
 
 /** Offene Blätter, das oberste zuletzt – ein Blatt kann über einem anderen liegen (Zutat über Rezept). */
 const openSheets: symbol[] = [];
@@ -39,7 +40,7 @@ export function Sheet({
         <div className="sheet-head">
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Schließen">
-            ✕
+            <Icon name="zu" size={22} />
           </button>
         </div>
         <div className="sheet-body">{children}</div>

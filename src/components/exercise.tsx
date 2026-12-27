@@ -55,23 +55,23 @@ export function ExerciseCard({ ex, date, planned }: { ex: Exercise; date: string
   );
 }
 
+/** Eine Einheit abhaken (mit kleiner Feier) oder wieder öffnen. */
+export function togglePlan(item: PlanItem, e: MouseEvent) {
+  const done = !item.done;
+  actions.setPlanDone(item.id, done);
+  if (!done) return;
+  heartBurst(e, '💪', 6);
+  heartBurst(e, '❤️', 4);
+  celebrateDone(item.id);
+}
+
 export function PlanRow({ item, editable }: { item: PlanItem; editable: boolean }) {
   const data = useData();
   const ex = EXERCISE_BY_ID[item.exerciseId];
   const creator = data.persons[item.createdBy];
-  const toggle = (e: MouseEvent<HTMLButtonElement>) => {
-    if (!editable) return;
-    const done = !item.done;
-    actions.setPlanDone(item.id, done);
-    if (done) {
-      heartBurst(e, '💪', 6);
-      heartBurst(e, '❤️', 4);
-      celebrateDone(item.id);
-    }
-  };
   return (
     <div className={cls('plan-row', item.done && 'done')}>
-      <button className="check" onClick={toggle} disabled={!editable} aria-label={item.done ? 'Als offen markieren' : 'Als erledigt markieren'}>
+      <button className="check" onClick={(e) => togglePlan(item, e)} disabled={!editable} aria-label={item.done ? 'Als offen markieren' : 'Als erledigt markieren'}>
         {item.done ? '✓' : ''}
       </button>
       <button className="plan-info" onClick={() => nav.open({ type: 'exercise', id: ex.id, date: item.date })}>
@@ -170,6 +170,7 @@ function PlanForm({ ex, defaultDate, onDone }: { ex: Exercise; defaultDate: stri
       <h3>📅 Einplanen</h3>
       <label className="field-label">Für wen?</label>
       <Segmented
+        fit
         value={who}
         onChange={setWho}
         options={[

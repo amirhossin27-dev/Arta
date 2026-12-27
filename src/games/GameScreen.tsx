@@ -445,7 +445,7 @@ export function GameScreen({ id, join, onClose }: { id: GameId; join?: string; o
             <span className="lobby-time">⏱ ca. {meta.minutes} pro Runde</span>
           </div>
 
-          {meta.modes.length > 1 && <Segmented value={mode} onChange={setMode} options={meta.modes.map((m) => [m, MODE_LABEL[m]])} />}
+          {meta.modes.length > 1 && <Segmented fit value={mode} onChange={setMode} options={meta.modes.map((m) => [m, MODE_LABEL[m]])} />}
 
           <p className="lobby-rules">{meta.rules}</p>
 

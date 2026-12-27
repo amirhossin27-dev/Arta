@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { todayKey } from './date';
+import { clockTime } from './routines';
 import { useData, useDevice } from './store';
 import { other } from './types';
 
@@ -24,6 +25,21 @@ export function useToday(): string {
     };
   }, []);
   return today;
+}
+
+/** Aktuelle Uhrzeit (HH:MM), auf die Minute genau. */
+export function useClock(): string {
+  const [now, setNow] = useState(() => clockTime());
+  useEffect(() => {
+    const check = () => setNow(clockTime());
+    const id = setInterval(check, 30_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  return now;
 }
 
 const subscribeVisibility = (fn: () => void) => {

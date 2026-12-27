@@ -45,6 +45,35 @@ export function WeekGoalPicker() {
   );
 }
 
+/** Balken fürs Wochenziel: deine Einheiten kommen von links, die vom Schatz von rechts – ist er voll, trefft ihr euch. */
+export function WeekBar() {
+  const data = useData();
+  const { me, partner } = usePeople();
+  const today = useToday();
+  const goal = data.couple.weeklyGoal;
+  const week = weekDone(data, today);
+  const serie = coupleStreak(data, today);
+  const mine = week[me.id];
+  const slots = Math.max(goal, week.total);
+  return (
+    <div className="week-goal">
+      <div className="week-goal-head">
+        <button onClick={() => nav.open({ type: 'weekGoal' })}>
+          <b>{week.total >= goal ? `Wochenziel geschafft: ${units(week.total)}` : `${week.total} von ${units(goal)} diese Woche`}</b>
+        </button>
+        <button onClick={() => nav.open({ type: 'streak' })} aria-label={`Paar-Serie: ${days(serie)}`}>
+          {days(serie)} Serie
+        </button>
+      </div>
+      <button className="week-goal-bar" onClick={() => nav.open({ type: 'weekGoal' })} aria-label={`Wochenziel: du ${mine}, ${partner.name} ${week[partner.id]} von ${units(goal)}`}>
+        {Array.from({ length: slots }, (_, i) => (
+          <span key={i} className={cls(i < mine ? 'ich' : i >= slots - week[partner.id] && 'du')} />
+        ))}
+      </button>
+    </div>
+  );
+}
+
 // ───────────────────────── Wochenziel ─────────────────────────
 
 export function WeekGoalSheet({ onClose }: { onClose: () => void }) {

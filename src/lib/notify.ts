@@ -60,12 +60,12 @@ export function heartsMessage(count: number, from: string, date: string): PushMe
 export function eventMessage(e: CalEvent, from: string, today = todayKey()): PushMessage {
   const start = nextStart(e, today) ?? e.date;
   const when = whenText({ event: e, start, end: addDays(start, extraDays(e)) }, today);
-  return { title: `📅 Neuer Termin von ${from}`, body: `${e.emoji} ${e.title} · ${when}`, tag: `event-${e.id}`, tab: 'heute' };
+  return { title: `📅 Neuer Termin von ${from}`, body: `${e.emoji} ${e.title} · ${when}`, tag: `event-${e.id}`, tab: 'liebe' };
 }
 
 /** `label`: Titel der Notiz (oder ihre erste Zeile), siehe memoLabel. */
 export function memoMessage(m: Memo, from: string, label: string): PushMessage {
-  return { title: `📝 Neue Notiz von ${from}`, body: `${m.emoji} ${label}`, tag: `memo-${m.id}`, tab: 'heute' };
+  return { title: `📝 Neue Notiz von ${from}`, body: `${m.emoji} ${label}`, tag: `memo-${m.id}`, tab: 'liebe' };
 }
 
 /**

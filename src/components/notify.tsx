@@ -65,7 +65,7 @@ export function NotifySettings() {
         <>
           <p className="hint">
             {!live
-              ? `Damit etwas ankommt, müsst ihr live verbunden sein – das geht über 🔄 Paar-Sync.`
+              ? `Damit etwas ankommt, müsst ihr live verbunden sein – das geht über den Paar-Sync (oben rechts auf dein Symbol tippen).`
               : push === 'on'
                 ? '✓ Kommt auch an, wenn Arta ganz geschlossen ist.'
                 : push === 'pending'
@@ -95,7 +95,7 @@ export function NotifySettings() {
   );
 }
 
-/** Einmalige Frage unter „Liebe“, sobald ihr live verbunden seid. */
+/** Einmalige Frage unter „Wir“, sobald ihr live verbunden seid. */
 export function NotifyPrompt() {
   const device = useDevice();
   const { permission } = useNotifyState();
@@ -108,7 +108,7 @@ export function NotifyPrompt() {
       <div className="grow">
         <b>Soll dein Handy Bescheid geben, wenn {partner.name} dir schreibt?</b>
         <p className="muted small">
-          {pushPossible() ? 'Auch wenn Arta gerade geschlossen ist.' : 'Auch wenn Arta gerade im Hintergrund läuft.'} Ausschalten kannst du es jederzeit in den ⚙️ Einstellungen.
+          {pushPossible() ? 'Auch wenn Arta gerade geschlossen ist.' : 'Auch wenn Arta gerade im Hintergrund läuft.'} Ausschalten kannst du es jederzeit in den Einstellungen.
         </p>
         <div className="btn-row">
           <button className="btn primary small" onClick={() => void enableNotify()}>
