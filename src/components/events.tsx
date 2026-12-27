@@ -62,42 +62,11 @@ export function EventRow({ o, today, onOpen }: { o: Occurrence; today: string; o
         </span>
         <span className="event-tags">
           <span className={cls('event-tag', soon && 'hot')}>{countdown(o, today)}</span>
-          {e.repeat && <span className="event-tag">🔁 {REPEAT_LABEL[e.repeat]}</span>}
-          <span className="event-tag">{person ? `${person.emoji} ${person.name}` : '💑 ihr beide'}</span>
+          {e.repeat && <span className="event-tag">{REPEAT_LABEL[e.repeat]}</span>}
+          <span className="event-tag">{person ? `${person.emoji} ${person.name}` : 'ihr beide'}</span>
         </span>
       </span>
     </button>
-  );
-}
-
-/** Karte unter „Wir“: die nächsten Termine. */
-export function UpcomingCard() {
-  const data = useData();
-  const today = useToday();
-  const all = upcoming(data, today);
-  const soon = all.filter((o) => diffDays(today, o.start) <= 30);
-  const list = (soon.length ? soon : all).slice(0, 3);
-  return (
-    <div className="card events-card">
-      <div className="card-head">
-        <h2>📅 Unsere Termine</h2>
-        <button className="link" onClick={() => nav.open({ type: 'events' })}>
-          Alle{all.length > list.length ? ` (${all.length})` : ''}
-        </button>
-      </div>
-      {list.length ? (
-        <div className="event-list">
-          {list.map((o) => (
-            <EventRow key={o.event.id} o={o} today={today} onOpen={() => openOccurrence(o)} />
-          ))}
-        </div>
-      ) : (
-        <p className="muted small">Noch nichts geplant. Tragt Dates, Arzttermine oder Geburtstage ein – sie landen auf beiden Handys und auf Wunsch im iPhone-Kalender. ✨</p>
-      )}
-      <button className="btn soft block small events-add" onClick={() => nav.open({ type: 'event' })}>
-        + Termin eintragen
-      </button>
-    </div>
   );
 }
 
@@ -141,7 +110,7 @@ export function EventsSheet({ onClose }: { onClose: () => void }) {
     else groups.push([title, [o]]);
   }
   return (
-    <Sheet title="📅 Unsere Termine" onClose={onClose}>
+    <Sheet title="Unsere Termine" onClose={onClose}>
       <button className="btn primary block" onClick={() => nav.open({ type: 'event', back: true })}>
         + Neuer Termin
       </button>
@@ -162,7 +131,7 @@ export function EventsSheet({ onClose }: { onClose: () => void }) {
         </section>
       ))}
       <button className="link events-past-toggle" onClick={() => setShowPast((p) => !p)}>
-        {showPast ? 'Vergangene ausblenden' : '🕰️ Vergangene Termine anzeigen'}
+        {showPast ? 'Vergangene ausblenden' : 'Vergangene Termine anzeigen'}
       </button>
       {showPast &&
         (old.length ? (
@@ -259,11 +228,11 @@ export function EventSheet({ id, date, back, onClose }: { id?: string; date?: st
 
   return (
     <Sheet
-      title={existing ? `${existing.emoji} Termin` : '📅 Neuer Termin'}
+      title={existing ? `${existing.emoji} Termin` : 'Neuer Termin'}
       onClose={close}
       footer={
         <button className="btn primary block" onClick={save} disabled={!canSave}>
-          {existing ? 'Speichern' : 'Eintragen 💞'}
+          {existing ? 'Speichern' : 'Eintragen'}
         </button>
       }
     >
@@ -310,7 +279,7 @@ export function EventSheet({ id, date, back, onClose }: { id?: string; date?: st
         value={who}
         onChange={setWho}
         options={[
-          ['both', '💑 Uns beide'],
+          ['both', 'Uns beide'],
           ['me', `${me.emoji} ${me.name}`],
           ['partner', `${partner.emoji} ${partner.name}`],
         ]}
@@ -349,11 +318,11 @@ export function EventSheet({ id, date, back, onClose }: { id?: string; date?: st
       </label>
 
       {subscribed ? (
-        <p className="hint">📲 Kommt über dein Kalender-Abo automatisch in deinen iPhone-Kalender.</p>
+        <p className="hint">Kommt über dein Kalender-Abo automatisch in deinen iPhone-Kalender.</p>
       ) : existing ? (
         <div className="inset">
           <button className="btn soft block" onClick={() => openIcs(singleEventIcs(existing, names), existing.title)}>
-            📲 In meinen iPhone-Kalender
+            In meinen iPhone-Kalender
           </button>
           <p className="muted small">
             {relay === false
@@ -417,7 +386,7 @@ function SubscribeSteps({ webcal, names }: { webcal: string; names: string }) {
   return (
     <>
       <a className="btn primary block" href={webcal}>
-        📅 Kalender abonnieren
+        Kalender abonnieren
       </a>
       <ol className="how">
         <li>
@@ -445,7 +414,7 @@ export function CalendarSheet({ back, onClose }: { back?: boolean; onClose: () =
   const theirs = seen[partner.id];
 
   return (
-    <Sheet title="📲 iPhone-Kalender" onClose={close}>
+    <Sheet title="iPhone-Kalender" onClose={close}>
       <p className="lead">
         Hol dir eure gemeinsamen Termine in den Kalender deines iPhones. Einmal abonnieren – danach kommen neue Termine von dir und {partner.name} von allein dazu, Änderungen und
         Löschungen auch.
@@ -458,7 +427,7 @@ export function CalendarSheet({ back, onClose }: { back?: boolean; onClose: () =
             Link.
           </p>
           <button className="btn soft block" onClick={() => nav.open({ type: 'sync' })}>
-            🔄 Paar-Sync öffnen
+            Paar-Sync öffnen
           </button>
         </div>
       ) : relay === false ? (
@@ -467,7 +436,7 @@ export function CalendarSheet({ back, onClose }: { back?: boolean; onClose: () =
             Der Arta-Push-Relay kann noch keine Kalender. Wer ihn bei Cloudflare eingerichtet hat, fügt dort einmal den neuen Code aus <code>push-relay/worker.js</code> ein
             (Anleitung in <code>push-relay/README.md</code>, dauert 2 Minuten).
           </p>
-          <p>Bis dahin kannst du jeden Termin einzeln mit „📲 In meinen iPhone-Kalender“ übernehmen.</p>
+          <p>Bis dahin kannst du jeden Termin einzeln mit „In meinen iPhone-Kalender“ übernehmen.</p>
         </div>
       ) : relay === undefined || !urls ? (
         <p className="muted">Prüfe den Kalender-Dienst …</p>
@@ -479,7 +448,7 @@ export function CalendarSheet({ back, onClose }: { back?: boolean; onClose: () =
                 ✓ Dein Kalender ist abonniert und hat die Termine zuletzt <b>{lowerDay(mine)}</b> abgeholt.
               </p>
             ) : (
-              <p>⏳ Noch nicht abonniert – oder dein iPhone hat noch nicht abgeholt. Nach dem Abonnieren steht hier, wann es zuletzt geklappt hat.</p>
+              <p>Noch nicht abonniert – oder dein iPhone hat noch nicht abgeholt. Nach dem Abonnieren steht hier, wann es zuletzt geklappt hat.</p>
             )}
             <p className="muted small">
               {theirs ? `✓ ${partner.name} hat auch abonniert (zuletzt ${lowerDay(theirs)}).` : `${partner.name} kann das genauso auf dem eigenen Handy einrichten.`}
@@ -491,14 +460,14 @@ export function CalendarSheet({ back, onClose }: { back?: boolean; onClose: () =
           <h3>Gut zu wissen</h3>
           <ul className="how">
             <li>
-              ⏱️ Das iPhone holt neue Termine selbst ab – nicht sekundenschnell, meist innerhalb von 15 Minuten bis ein paar Stunden. Wann zuletzt, steht oben. In Arta selbst sind
+              Das iPhone holt neue Termine selbst ab – nicht sekundenschnell, meist innerhalb von 15 Minuten bis ein paar Stunden. Wann zuletzt, steht oben. In Arta selbst sind
               Termine sofort auf beiden Handys.
             </li>
             <li>
-              🔔 Damit die Erinnerungen aus Arta klingeln: Ist beim Abo „Hinweise entfernen“ bzw. „Erinnerungen entfernen“ an, schalte es aus (Kalender-App → Kalender → ⓘ neben
+              Damit die Erinnerungen aus Arta klingeln: Ist beim Abo „Hinweise entfernen“ bzw. „Erinnerungen entfernen“ an, schalte es aus (Kalender-App → Kalender → ⓘ neben
               „Arta“).
             </li>
-            <li>✏️ Im iPhone-Kalender kannst du die Termine nur ansehen – eintragen und ändern geht hier in Arta.</li>
+            <li>Im iPhone-Kalender kannst du die Termine nur ansehen – eintragen und ändern geht hier in Arta.</li>
           </ul>
 
           {mine && (
@@ -520,7 +489,7 @@ export function CalendarSheet({ back, onClose }: { back?: boolean; onClose: () =
           </details>
 
           <p className="hint">
-            🔒 Die Adresse ist wie ein Schlüssel zu euren Terminen – nicht weitergeben. In der Datenbank bleiben die Termine verschlüsselt; nur beim Abholen entschlüsselt der
+            Die Adresse ist wie ein Schlüssel zu euren Terminen – nicht weitergeben. In der Datenbank bleiben die Termine verschlüsselt; nur beim Abholen entschlüsselt der
             Arta-Relay sie kurz für deinen Kalender.
           </p>
         </>

@@ -13,6 +13,7 @@ import {
   duelTotals,
   gameSummary,
   isBetter,
+  lastDuel,
   memoryDeck,
   tttBestMove,
   tttCpuMove,
@@ -20,7 +21,7 @@ import {
   type Cell,
   type Side,
 } from '../logic';
-import { GAMES } from '../registry';
+import { GAMES, gamesFor } from '../registry';
 
 const X = 'p1' as const;
 const O = 'p2' as const;
@@ -175,5 +176,28 @@ describe('Spielbilanz', () => {
       expect(g.modes.length).toBeGreaterThan(0);
       if (g.modes.includes('solo')) expect(g.scoreLabel).toBeTruthy();
     }
+  });
+});
+
+describe('Auswahl unter „Spiele“', () => {
+  it('zeigt ohne Filter jedes Spiel genau einmal', () => {
+    const ids = gamesFor('alle').flatMap((g) => g.games.map((x) => x.id));
+    expect(ids).toHaveLength(GAMES.length);
+    expect(new Set(ids)).toEqual(new Set(GAMES.map((g) => g.id)));
+  });
+
+  it('zeigt nur Spiele, die zur Auswahl passen, und keine leeren Gruppen', () => {
+    for (const mode of ['online', 'cpu', 'solo', 'duo'] as const) {
+      const groups = gamesFor(mode);
+      expect(groups.flatMap((g) => g.games)).toEqual(expect.arrayContaining(GAMES.filter((g) => g.modes.includes(mode))));
+      expect(groups.every((g) => g.games.length > 0 && g.games.every((x) => x.modes.includes(mode)))).toBe(true);
+    }
+    expect(gamesFor('online').map((g) => g.category)).not.toContain('arcade');
+  });
+
+  it('nennt das zuletzt gespielte Duell, nicht das letzte Solo-Spiel', () => {
+    const d = withStats(stat('uno-1', 'uno', { wins: { a: 1 }, lastAt: 20 }), stat('chess-1', 'chess', { draws: 1, lastAt: 10 }), stat('snake-1', 'snake', { best: { a: 9 }, lastAt: 30 }));
+    expect(lastDuel(d)?.id).toBe('uno');
+    expect(lastDuel(withStats())).toBeUndefined();
   });
 });

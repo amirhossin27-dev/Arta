@@ -4,7 +4,7 @@ import { toKey } from './date';
 import { occurrenceTitle, upcoming, type Occurrence } from './events';
 import { routineStatus } from './routines';
 import { burnedFor, mealsFor, notesFor, planFor, SLOT_LABEL, sumMeals } from './stats';
-import { other, type AppData, type LoveNote, type PersonId, type PlanItem, type Routine, type Slot } from './types';
+import { other, type AppData, type LoveNote, type MealEntry, type MealType, type PersonId, type PlanItem, type Routine, type Slot } from './types';
 
 interface Base {
   id: string;
@@ -80,6 +80,14 @@ export function kcalLeft(d: AppData, date: string, person: PersonId): { eaten: n
   const eaten = Math.round(sumMeals(mealsFor(d, date, person)).kcal);
   const budget = d.persons[person].kcalGoal + burnedFor(d, date, person);
   return { eaten, budget, left: budget - eaten };
+}
+
+const MAIN_MEALS: MealType[] = ['fruehstueck', 'mittag', 'abend'];
+
+/** Für welche Hauptmahlzeit noch eine Idee hilft: die nächste offene ab `from` (nachmittags also das Abendessen). */
+export function openMeal(meals: readonly MealEntry[], from: MealType = 'fruehstueck'): MealType | undefined {
+  const start = MAIN_MEALS.indexOf(from === 'snack' ? 'abend' : from);
+  return MAIN_MEALS.slice(start).find((meal) => !meals.some((m) => m.meal === meal));
 }
 
 export type LoveLine = { kind: 'note'; note: LoveNote; text: string } | { kind: 'question'; text: string };

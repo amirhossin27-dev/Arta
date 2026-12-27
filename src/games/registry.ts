@@ -489,10 +489,22 @@ export const MODE_LABEL: Record<GameMode, string> = {
   solo: '🙋 Allein',
 };
 
-export const CATEGORY_INFO: Record<GameCategory, { emoji: string; title: string; text: string }> = {
-  karten: { emoji: '🃏', title: 'Karten & Würfel', text: 'Die Klassiker vom Spieleabend – online, an einem Handy oder gegen die KI' },
-  brett: { emoji: '♟️', title: 'Brett & Strategie', text: 'Schach, Dame, Mühle und Co. – Köpfchen ist gefragt' },
-  raten: { emoji: '🧠', title: 'Rätseln & Raten', text: 'Wer weiß mehr, wer merkt sich mehr?' },
-  action: { emoji: '💥', title: 'Action & 3D', text: 'Kämpfen, rasen, zielen – auch online, jeder am eigenen Handy' },
-  arcade: { emoji: '🕹️', title: 'Arcade', text: 'Schnelle Runden und Klassiker – gegenüber am Handy oder allein auf Rekordjagd' },
+export const CATEGORY_TITLE: Record<GameCategory, string> = {
+  action: 'Action und 3D',
+  karten: 'Karten und Würfel',
+  brett: 'Brett und Strategie',
+  raten: 'Rätseln und Raten',
+  arcade: 'Arcade',
 };
+
+const CATEGORY_ORDER: GameCategory[] = ['action', 'karten', 'brett', 'raten', 'arcade'];
+
+export type GameFilter = 'alle' | GameMode;
+
+/** Die Spiele für die Auswahl unter „Spiele“, nach Art sortiert und ohne leere Gruppen. */
+export function gamesFor(filter: GameFilter): { category: GameCategory; games: GameMeta[] }[] {
+  return CATEGORY_ORDER.map((category) => ({
+    category,
+    games: GAMES.filter((g) => g.category === category && (filter === 'alle' || g.modes.includes(filter))),
+  })).filter((group) => group.games.length > 0);
+}

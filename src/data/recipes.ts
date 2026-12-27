@@ -80,45 +80,45 @@ export const MEAL_ORDER: MealType[] = ['fruehstueck', 'mittag', 'abend', 'snack'
 export const MEAL_SHORT: Record<MealType, string> = { fruehstueck: 'Frühstück', mittag: 'Mittag', abend: 'Abend', snack: 'Snack' };
 
 export const TAG_LABEL: Record<RecipeTag, string> = {
-  vegetarisch: '🌱 Vegetarisch',
-  vegan: '🌿 Vegan',
-  'high-protein': '💪 Proteinreich',
-  schnell: '⚡ Schnell',
-  'meal-prep': '📦 Meal-Prep',
-  'low-carb': '🥬 Low Carb',
-  'date-night': '🕯️ Date-Night',
-  guenstig: '💶 Günstig',
+  vegetarisch: 'Vegetarisch',
+  vegan: 'Vegan',
+  'high-protein': 'Proteinreich',
+  schnell: 'Schnell',
+  'meal-prep': 'Meal-Prep',
+  'low-carb': 'Low Carb',
+  'date-night': 'Date-Night',
+  guenstig: 'Günstig',
 };
 
 export const CATEGORY_LABEL: Record<RecipeCategory, string> = {
-  muesli: '🥣 Müsli & Porridge',
-  brot: '🥪 Brot, Wraps & Burger',
-  eier: '🍳 Eier & Rührei',
-  bowl: '🍱 Bowls',
-  salat: '🥗 Salate',
-  suppe: '🍲 Suppen & Eintöpfe',
-  pasta: '🍝 Pasta & Nudeln',
-  reis: '🍚 Reis & Risotto',
-  pfanne: '🥘 Pfanne & Wok',
-  ofen: '🔥 Ofen & Auflauf',
-  curry: '🍛 Currys & Dal',
-  suess: '🍰 Süßes & Desserts',
-  drink: '🥤 Smoothies & Drinks',
-  fingerfood: '🥕 Dips & Fingerfood',
+  muesli: 'Müsli & Porridge',
+  brot: 'Brot, Wraps & Burger',
+  eier: 'Eier & Rührei',
+  bowl: 'Bowls',
+  salat: 'Salate',
+  suppe: 'Suppen & Eintöpfe',
+  pasta: 'Pasta & Nudeln',
+  reis: 'Reis & Risotto',
+  pfanne: 'Pfanne & Wok',
+  ofen: 'Ofen & Auflauf',
+  curry: 'Currys & Dal',
+  suess: 'Süßes & Desserts',
+  drink: 'Smoothies & Drinks',
+  fingerfood: 'Dips & Fingerfood',
 };
 
 export const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL) as RecipeCategory[];
 
 export const CUISINE_LABEL: Record<Cuisine, string> = {
-  deutsch: '🇩🇪 Deutsch',
-  italienisch: '🇮🇹 Italienisch',
-  mediterran: '🫒 Mediterran',
-  orientalisch: '🧆 Orientalisch & Persisch',
-  asiatisch: '🥢 Asiatisch',
-  indisch: '🇮🇳 Indisch',
-  mexikanisch: '🇲🇽 Mexikanisch',
-  amerikanisch: '🇺🇸 Amerikanisch',
-  international: '🌍 International',
+  deutsch: 'Deutsch',
+  italienisch: 'Italienisch',
+  mediterran: 'Mediterran',
+  orientalisch: 'Orientalisch & Persisch',
+  asiatisch: 'Asiatisch',
+  indisch: 'Indisch',
+  mexikanisch: 'Mexikanisch',
+  amerikanisch: 'Amerikanisch',
+  international: 'International',
 };
 
 export const CUISINE_ORDER = Object.keys(CUISINE_LABEL) as Cuisine[];

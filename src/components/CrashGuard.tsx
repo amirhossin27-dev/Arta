@@ -31,7 +31,7 @@ export function Crashed({ retry, retryLabel = 'Nochmal versuchen' }: { retry?: (
           </button>
         )}
         <button className={retry ? 'btn soft' : 'btn primary'} onClick={reload}>
-          🔄 Arta neu laden
+          Arta neu laden
         </button>
       </div>
     </Empty>

@@ -12,7 +12,7 @@ import { actions, getData, getDevice, useData, useDevice } from '../lib/store';
 import { fill } from '../lib/text';
 import { other, type Person } from '../lib/types';
 import { nav } from '../lib/ui';
-import { Chips, ProgressRing, Sheet } from './ui';
+import { Bar, Chips, ProgressRing, Sheet } from './ui';
 
 /**
  * Schritte eines Tages – bei dir selbst inklusive der gerade gezählten, noch nicht gespeicherten,
@@ -29,21 +29,17 @@ export function useSteps(date: string, person: Person): DaySteps & { counting: b
   return { ...withHealth(own, person.id), counting };
 }
 
-function StepsRing({ person, isMe, date }: { person: Person; isMe: boolean; date: string }) {
+function StepsLine({ person, isMe, date }: { person: Person; isMe: boolean; date: string }) {
   const s = useSteps(date, person);
   return (
-    <div className={cls('steps-person', isMe && 'me')}>
-      <ProgressRing value={s.count} max={s.goal} size={92} stroke={9} className="steps">
-        <b>{formatSteps(s.count)}</b>
-        <span>/ {formatSteps(s.goal)}</span>
-      </ProgressRing>
-      <span className="steps-name">
-        {person.emoji} {isMe ? 'Du' : person.name}
-        {s.counting && <span className="steps-live" aria-label="zählt gerade mit" />}
+    <>
+      <span className="versus-name">
+        {isMe ? 'Du' : person.name}
+        {s.counting && <span className="steps-live" role="img" aria-label="zählt gerade mit" />}
       </span>
-      <span className="muted small">{s.count ? `≈ ${stepsKm(s.count)}` : 'noch keine'}</span>
-      {s.healthAt && <span className="steps-source">🍎 Health · {formatTime(s.healthAt)}</span>}
-    </div>
+      <Bar value={s.count} max={s.goal} className={isMe ? undefined : 'du'} />
+      <b>{formatSteps(s.count)}</b>
+    </>
   );
 }
 
@@ -60,7 +56,7 @@ function WeekBars({ date }: { date: string }) {
     <div className="steps-week">
       <div className="steps-bars" role="img" aria-label={`Diese Woche: du ${sum(mine)}, ${partner.name} ${sum(theirs)} Schritte`}>
         {mine.map((d, i) => (
-          <button key={d.date} className={cls('steps-day', d.date === date && 'active', d.date === today && 'today')} onClick={() => nav.setSportDate(d.date)} aria-label={d.date}>
+          <button key={d.date} className={cls('steps-day', d.date === date && 'active', d.date === today && 'today')} onClick={() => nav.open({ type: 'steps', date: d.date })} disabled={d.date > today} aria-label={d.date}>
             <span className="steps-pair">
               <span className="steps-bar me" style={{ height: `${(d.count / top) * 100}%` }} />
               <span className="steps-bar partner" style={{ height: `${(theirs[i].count / top) * 100}%` }} />
@@ -82,57 +78,40 @@ function WeekBars({ date }: { date: string }) {
   );
 }
 
-/** Schritte-Karte im Sport-Tab: beide nebeneinander, Mitzählen, Eintragen und die Woche. */
-export function StepsCard({ date }: { date: string }) {
+/** Schritte unter Sport: ihr beide als Balken. Woche, Ziel und Apple Health stecken im Fenster dahinter. */
+export function StepsSection({ date }: { date: string }) {
   const { me, partner } = usePeople();
-  const live = useLive();
   const pedo = usePedometer();
-  const today = todayKey();
-  const isToday = date === today;
-  const future = diffDays(today, date) > 0;
-  const mine = useSteps(date, me).count;
-  const theirs = useSteps(date, partner).count;
+  const isToday = date === todayKey();
+  if (diffDays(todayKey(), date) > 0) return null;
   return (
-    <div className="card steps-card">
-      <div className="card-head">
-        <h2>👣 Schritte</h2>
-        <span className="muted small">{mine + theirs ? `zusammen ${formatSteps(mine + theirs)}` : relativeDay(date)}</span>
+    <div className="list-section">
+      <div className="list-head">
+        <h2>Schritte</h2>
+        <button className="list-more" onClick={() => nav.open({ type: 'steps', date })}>
+          Eintragen und Woche
+        </button>
       </div>
-      <div className="duo-grid">
-        <StepsRing person={me} isMe date={date} />
-        <StepsRing person={partner} isMe={false} date={date} />
+      <div className="versus-bars">
+        <StepsLine person={me} isMe date={date} />
+        <StepsLine person={partner} isMe={false} date={date} />
       </div>
-      {!future && <p className="steps-duel">{stepDuel(mine, theirs, partner.name)}</p>}
-      {isToday && (
-        <div className="btn-row">
-          {pedometerSupported() && (
-            <button className={cls('btn small', pedo.running ? 'soft' : 'primary')} onClick={() => (pedo.running ? stopPedometer() : void startPedometer())}>
-              {pedo.running ? `⏸ Stopp (+${formatSteps(pedo.session)})` : '▶ Mitzählen'}
-            </button>
-          )}
-          <button className="btn soft small" onClick={() => nav.open({ type: 'steps', date })}>
-            ✏️ Eintragen
-          </button>
-        </div>
-      )}
-      {!isToday && !future && (
-        <button className="btn soft small block" onClick={() => nav.open({ type: 'steps', date })}>
-          ✏️ Schritte für {relativeDay(date) === 'Gestern' ? 'gestern' : relativeDay(date)} eintragen
+      {isToday && pedometerSupported() && (
+        <button className="btn soft block" onClick={() => (pedo.running ? stopPedometer() : void startPedometer())}>
+          {pedo.running ? `Stoppen (${formatSteps(pedo.session)} gezählt)` : 'Schritte mitzählen'}
         </button>
       )}
       {pedo.error && isToday && <p className="hint">{pedo.error}</p>}
       {pedo.running && isToday && !pedo.sensing && <p className="hint">Warte auf den Bewegungssensor …</p>}
-      <WeekBars date={date} />
-      <p className="hint">
-        Die Schritte von {partner.name} {live ? 'erscheinen hier automatisch.' : 'siehst du nach dem nächsten Sync.'}
-      </p>
     </div>
   );
 }
 
 /** Eigene Schritte zählen, eintragen und das Tagesziel wählen. */
 export function StepsSheet({ date, onClose }: { date: string; onClose: () => void }) {
-  const { me } = usePeople();
+  const { me, partner } = usePeople();
+  const live = useLive();
+  const theirs = useSteps(date, partner).count;
   const pedo = usePedometer();
   const health = useHealth()[me.id];
   const s = useSteps(date, me);
@@ -148,7 +127,7 @@ export function StepsSheet({ date, onClose }: { date: string; onClose: () => voi
   };
 
   return (
-    <Sheet title={`👣 Meine Schritte · ${relativeDay(date)}`} onClose={onClose}>
+    <Sheet title={`Schritte: ${relativeDay(date)}`} onClose={onClose}>
       <div className="steps-big">
         <ProgressRing value={s.count} max={s.goal} size={150} stroke={13} className="steps">
           <b>{formatSteps(s.count)}</b>
@@ -157,16 +136,17 @@ export function StepsSheet({ date, onClose }: { date: string; onClose: () => voi
         <p className="muted small center">
           ≈ {stepsKm(s.count)} · ≈ {stepsKcal(s.count, me.weightKg)} kcal
         </p>
+        <p className="steps-duel">{stepDuel(s.count, theirs, partner.name)}</p>
       </div>
 
       {isToday && pedometerSupported() && (
         <div className="inset">
-          <h3>📱 Schrittzähler</h3>
+          <h3>Schrittzähler</h3>
           <p className="muted small">
             Zählt mit dem Bewegungssensor, solange Arta geöffnet ist. Das Display bleibt dafür an – nimm das Handy einfach in die Hand oder in die Jackentasche.
           </p>
           <button className={cls('btn block', pedo.running ? 'soft' : 'primary')} onClick={() => (pedo.running ? stopPedometer() : void startPedometer())}>
-            {pedo.running ? `⏸ Stoppen · ${formatSteps(pedo.session)} gezählt` : '▶ Jetzt mitzählen'}
+            {pedo.running ? `Stoppen (${formatSteps(pedo.session)} gezählt)` : 'Jetzt mitzählen'}
           </button>
           {pedo.running && !pedo.sensing && <p className="hint">Warte auf den Bewegungssensor …</p>}
           {pedo.error && <p className="hint">{pedo.error}</p>}
@@ -174,7 +154,7 @@ export function StepsSheet({ date, onClose }: { date: string; onClose: () => voi
       )}
 
       <div className="inset">
-        <h3>✏️ Eintragen</h3>
+        <h3>Eintragen</h3>
         <p className="muted small">
           {isToday && health && !health.broken
             ? 'Mit Apple Health verbunden: Der nächste Stand aus Health ersetzt deine Zahl wieder. Nur was du unten von Hand dazuzählst, bleibt obendrauf.'
@@ -205,7 +185,13 @@ export function StepsSheet({ date, onClose }: { date: string; onClose: () => voi
       </div>
 
       <div className="inset">
-        <h3>🎯 Mein Tagesziel</h3>
+        <h3>Eure Woche</h3>
+        <WeekBars date={date} />
+        {!live && <p className="hint">Die Schritte von {partner.name} siehst du nach dem nächsten Sync.</p>}
+      </div>
+
+      <div className="inset">
+        <h3>Mein Tagesziel</h3>
         <Chips
           value={String(me.stepGoal)}
           onChange={(v) => actions.setStepGoal(Number(v))}
@@ -264,12 +250,12 @@ function HealthLink({ steps }: { steps: DaySteps }) {
   const added = [since > 0 && `+${formatSteps(since)} seitdem in Arta gezählt`, extra > 0 && `+${formatSteps(extra)} von Hand`].filter(Boolean);
   return (
     <div className="inset">
-      <h3>🍎 Automatisch aus Apple Health</h3>
+      <h3>Automatisch aus Apple Health</h3>
       {health?.broken ? (
-        <p className="muted small">⚠️ Dein Kurzbefehl schickt keine Schrittzahl mit – schau in die Anleitung, Schritt 4.</p>
+        <p className="muted small">Dein Kurzbefehl schickt keine Schrittzahl mit – schau in die Anleitung, Schritt 4.</p>
       ) : health ? (
         <p className="muted small">
-          ✅ Verbunden – zuletzt {formatSteps(health.count)} Schritte ({relativeDay(health.date)}, {formatTime(health.at)} Uhr).
+          Verbunden – zuletzt {formatSteps(health.count)} Schritte ({relativeDay(health.date)}, {formatTime(health.at)} Uhr).
           {health.date !== date && ' Für diesen Tag kam noch nichts an.'}
           {added.length > 0 && ` Dazu: ${added.join(' · ')}.`}
         </p>
@@ -277,7 +263,7 @@ function HealthLink({ steps }: { steps: DaySteps }) {
         <p className="muted small">iPhone: Ein Kurzbefehl schickt deine Schritte aus Apple Health an Arta – auch wenn Arta zu ist. Einmal 5 Minuten einrichten, danach läuft es von allein.</p>
       )}
       <button className="btn soft block" onClick={() => nav.open({ type: 'health' })}>
-        {health ? 'Anleitung ansehen' : '🍎 Apple Health verbinden'}
+        {health ? 'Anleitung ansehen' : 'Apple Health verbinden'}
       </button>
     </div>
   );

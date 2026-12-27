@@ -45,7 +45,7 @@ export function NotifySettings() {
       </p>
       {support === 'install' && (
         <p className="hint">
-          📲 Auf dem iPhone gehen Mitteilungen erst, wenn Arta auf dem Home-Bildschirm liegt: in Safari auf Teilen ⬆️ → „Zum Home-Bildschirm“ und Arta dann von dort öffnen.
+          Auf dem iPhone gehen Mitteilungen erst, wenn Arta auf dem Home-Bildschirm liegt: in Safari auf Teilen ⬆️ → „Zum Home-Bildschirm“ und Arta dann von dort öffnen.
         </p>
       )}
       {support === 'none' && <p className="hint">Dieser Browser kann leider keine Mitteilungen anzeigen.</p>}
@@ -56,8 +56,8 @@ export function NotifySettings() {
           onChange={(v) => void choose(v)}
           small
           options={[
-            ['an', asking ? '… einen Moment' : '🔔 An'],
-            ['aus', '🔕 Aus'],
+            ['an', asking ? '… einen Moment' : 'An'],
+            ['aus', 'Aus'],
           ]}
         />
       )}
@@ -74,9 +74,9 @@ export function NotifySettings() {
                     ? 'Push ließ sich auf diesem Handy nicht einrichten – Mitteilungen kommen, solange Arta läuft (auch im Hintergrund).'
                     : 'Mitteilungen kommen, solange Arta läuft – auch im Hintergrund. Ist die App ganz geschlossen, siehst du alles beim nächsten Öffnen.'}
           </p>
-          {lastSend && !lastSend.ok && <p className="hint">⚠️ Die letzte Mitteilung an {partner.name} kam nicht durch ({lastSend.detail}).</p>}
+          {lastSend && !lastSend.ok && <p className="hint">Die letzte Mitteilung an {partner.name} kam nicht durch ({lastSend.detail}).</p>}
           <button className="btn soft block" onClick={() => testNotify(partner.name)}>
-            🔔 Probe-Mitteilung
+            Probe-Mitteilung
           </button>
         </>
       )}
@@ -88,7 +88,7 @@ export function NotifySettings() {
             nav.open({ type: 'sync' });
           }}
         >
-          ⚡ Live-Sync einrichten
+          Live-Sync einrichten
         </button>
       )}
     </div>
@@ -104,7 +104,6 @@ export function NotifyPrompt() {
   if (!live || device.notify !== undefined || notifySupport() !== 'ok' || permission !== 'default') return null;
   return (
     <div className="card notify-prompt">
-      <span className="notify-prompt-emoji">🔔</span>
       <div className="grow">
         <b>Soll dein Handy Bescheid geben, wenn {partner.name} dir schreibt?</b>
         <p className="muted small">
@@ -112,7 +111,7 @@ export function NotifyPrompt() {
         </p>
         <div className="btn-row">
           <button className="btn primary small" onClick={() => void enableNotify()}>
-            Ja, gerne 💞
+            Ja, gerne
           </button>
           <button className="btn ghost small" onClick={disableNotify}>
             Nein danke

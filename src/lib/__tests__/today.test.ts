@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyData } from '../store';
-import { kcalLeft, loveLine, soon, todayItems } from '../today';
-import type { AppData, CalEvent, LoveNote, PersonId, PlanItem, Routine } from '../types';
+import { kcalLeft, loveLine, openMeal, soon, todayItems } from '../today';
+import type { AppData, CalEvent, LoveNote, MealEntry, MealType, PersonId, PlanItem, Routine } from '../types';
 
 const TODAY = '2026-12-27';
 const at = (day: string, time: string) => new Date(`${day}T${time}:00`).getTime();
@@ -99,5 +99,23 @@ describe('Botschaft auf Heute', () => {
   it('fällt auf die Frage des Tages zurück und verrät keine Überraschung', () => {
     const d = data({ notes: [note('gestern', 'b', at('2026-12-26', '20:00')), note('geheim', 'b', at(TODAY, '09:00'), { surprise: true })] });
     expect(loveLine(d, 'a', TODAY).kind).toBe('question');
+  });
+});
+
+describe('Idee fürs Essen', () => {
+  const eaten = (...meals: MealType[]) => meals.map((meal, i) => ({ id: String(i), meal }) as MealEntry);
+
+  it('nimmt die erste Hauptmahlzeit, die noch offen ist', () => {
+    expect(openMeal([])).toBe('fruehstueck');
+    expect(openMeal(eaten('fruehstueck'))).toBe('mittag');
+  });
+
+  it('schlägt am Abend kein Frühstück mehr vor', () => {
+    expect(openMeal([], 'abend')).toBe('abend');
+    expect(openMeal([], 'snack')).toBe('abend');
+  });
+
+  it('schweigt, wenn alles gegessen ist', () => {
+    expect(openMeal(eaten('abend'), 'abend')).toBeUndefined();
   });
 });

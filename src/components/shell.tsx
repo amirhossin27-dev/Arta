@@ -3,7 +3,7 @@ import { formatLong, greeting, todayKey } from '../lib/date';
 import { guessMeal } from '../lib/foodScan';
 import { sendHeartWithLove } from '../lib/heart';
 import { cls, usePeople, useToday } from '../lib/hooks';
-import { nav, type Tab } from '../lib/ui';
+import { nav, type LoveView, type Tab } from '../lib/ui';
 import { Icon, type IconName } from './icons';
 import { Sheet } from './ui';
 
@@ -16,13 +16,19 @@ export const TABS: { id: Tab; label: string; icon: IconName }[] = [
 ];
 
 /** Kopf jeder Seite: worum es geht und ihr beide – Antippen öffnet den Tag dieser Person. */
-export function PageHead({ tab }: { tab: Tab }) {
+export function PageHead({ tab, loveView }: { tab: Tab; loveView: LoveView }) {
   const { me, partner } = usePeople();
   const today = useToday();
+  const sub = tab === 'liebe' && loveView !== 'wir' ? (loveView === 'tagebuch' ? 'Tagebuch' : 'Zyklus') : undefined;
   return (
     <header className={cls('page-head', tab)}>
+      {sub && (
+        <button className="back-btn" onClick={() => nav.setLoveView('wir')} aria-label="Zurück zu „Wir“">
+          <Icon name="zurueck" />
+        </button>
+      )}
       <div className="grow">
-        <h1>{tab === 'heute' ? `${greeting().text}, ${me.name}` : TABS.find((t) => t.id === tab)?.label}</h1>
+        <h1>{tab === 'heute' ? `${greeting().text}, ${me.name}` : (sub ?? TABS.find((t) => t.id === tab)?.label)}</h1>
         {tab === 'heute' && <p>{formatLong(today)}</p>}
       </div>
       <div className="page-people">
@@ -43,7 +49,7 @@ export function TabBar({ tab, news }: { tab: Tab; news: Partial<Record<Tab, stri
     <div className="tabbar">
       <nav className="tabs" aria-label="Bereiche">
         {TABS.map((t) => (
-          <button key={t.id} className={cls('tab', tab === t.id && 'active')} data-tab={t.id} onClick={() => nav.setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+          <button key={t.id} className={cls('tab', tab === t.id && 'active')} data-tab={t.id} onClick={() => nav.goTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
             <Icon name={t.icon} />
             {t.label}
             {news[t.id] && <span className="tab-dot" role="img" aria-label={news[t.id]} />}

@@ -1,115 +1,80 @@
-import type { CSSProperties } from 'react';
-import { duelTotals, gameSummary } from '../games/logic';
-import { CATEGORY_INFO, GAMES, type GameCategory, type GameMeta } from '../games/registry';
+import { useState } from 'react';
+import { GameIcon } from '../games/icons';
+import { duelTotals, lastDuel } from '../games/logic';
+import { CATEGORY_TITLE, gamesFor, type GameFilter } from '../games/registry';
+import { Chips } from '../components/ui';
 import { usePeople } from '../lib/hooks';
 import { useLive } from '../lib/live';
 import { useData } from '../lib/store';
 import { nav } from '../lib/ui';
 
-function GameCard({ game }: { game: GameMeta }) {
+/** Eure Duelle als ein Balken: je mehr Siege, desto mehr Farbe. */
+function Score() {
   const data = useData();
   const { me, partner } = usePeople();
-  const s = gameSummary(data, game.id);
-  const duel = game.modes.some((m) => m !== 'solo');
-  let stat: string | undefined;
-  if (duel && s.wins.a + s.wins.b + s.draws > 0) {
-    stat = `${me.emoji} ${s.wins[me.id]} : ${s.wins[partner.id]} ${partner.emoji}`;
-  } else if (game.modes.includes('solo') && (s.best[me.id] !== undefined || s.best[partner.id] !== undefined)) {
-    stat = `🏆 ${me.emoji} ${s.best[me.id] ?? '–'} · ${partner.emoji} ${s.best[partner.id] ?? '–'}`;
-  }
-
+  const { wins, draws } = duelTotals(data);
+  const mine = wins[me.id];
+  const theirs = wins[partner.id];
+  const last = lastDuel(data);
+  // Auch wer weit hinten liegt, behält genug Platz für Zahl und Name.
+  const share = mine + theirs ? Math.min(0.7, Math.max(0.3, mine / (mine + theirs))) : 0.5;
   return (
-    <button className="game-card" onClick={() => nav.open({ type: 'game', id: game.id })} style={{ '--g1': game.colors[0], '--g2': game.colors[1] } as CSSProperties}>
-      <span className="game-icon">{game.emoji}</span>
-      <span className="game-info">
-        <b>{game.name}</b>
-        <span className="muted">{game.tagline}</span>
-        <span className="game-tags">
-          <span className="tag">⏱ {game.minutes}</span>
-          {game.modes.includes('online') && <span className="tag">🌐 online</span>}
-          {game.modes.includes('cpu') && <span className="tag">🤖 gegen KI</span>}
-          {duel && game.modes.includes('solo') && <span className="tag">🙋 allein</span>}
-          {stat && <span className="tag stat">{stat}</span>}
+    <div className="score">
+      <div className="score-bar">
+        <span className="ich" style={{ flex: share }}>
+          <b>{mine}</b> Du
         </span>
-      </span>
-      <span className="game-go" aria-hidden="true">
-        ▶
-      </span>
-    </button>
+        <span className="du" style={{ flex: 1 - share }}>
+          {partner.name} <b>{theirs}</b>
+        </span>
+      </div>
+      <p className="muted small center">
+        {mine + theirs + draws === 0 ? 'Noch keine Duelle. Wer traut sich zuerst?' : `Gewonnene Duelle${last ? `, zuletzt ${last.name}` : ''}`}
+      </p>
+    </div>
   );
 }
 
-const SECTIONS: GameCategory[] = ['action', 'karten', 'brett', 'raten', 'arcade'];
-
 export function Games() {
-  const data = useData();
-  const { me, partner } = usePeople();
   const live = useLive();
-  const totals = duelTotals(data);
-  const mine = totals.wins[me.id];
-  const theirs = totals.wins[partner.id];
-  const leader = mine === theirs ? null : mine > theirs ? me : partner;
-
+  const [filter, setFilter] = useState<GameFilter>('alle');
   return (
     <section className="screen">
-      <div className="hero">
-        <div className="duel-score">
-          <div className="duel-side">
-            <span className="duel-avatar">{me.emoji}</span>
-            <b>{mine}</b>
-            <span>
-              {leader === me && '👑 '}
-              {me.name}
-            </span>
-          </div>
-          <span className="duel-vs">:</span>
-          <div className="duel-side du">
-            <span className="duel-avatar">{partner.emoji}</span>
-            <b>{theirs}</b>
-            <span>
-              {leader === partner && '👑 '}
-              {partner.name}
-            </span>
-          </div>
-        </div>
-        <p className="hero-sub small center">
-          {totals.wins.a + totals.wins.b + totals.draws === 0
-            ? 'Noch keine Duelle – wer traut sich zuerst?'
-            : leader
-              ? `${leader.name} führt in der Gesamtwertung aller Duelle!`
-              : 'Gleichstand in der Gesamtwertung – perfekt ausbalanciert. 💞'}
-        </p>
-      </div>
-
-      {!live && (
-        <div className="online-banner">
-          <span className="online-banner-emoji">🌐</span>
-          <span className="grow">
-            <b>Online gegeneinander spielen?</b> Einmal per Live-Sync verbinden – dann klappt's auch aus der Ferne.
-          </span>
-          <button className="btn soft small" onClick={() => nav.open({ type: 'sync' })}>
+      <Score />
+      <Chips
+        value={filter}
+        onChange={setFilter}
+        options={[
+          ['alle', 'Alle'],
+          ['online', 'Online'],
+          ['cpu', 'Gegen KI'],
+          ['solo', 'Allein'],
+          ['duo', 'Ein Handy'],
+        ]}
+      />
+      {filter === 'online' && !live && (
+        <div className="notice online-hint">
+          <span>Verbindet eure Handys einmal, dann spielt ihr auch aus der Ferne gegeneinander.</span>
+          <button className="btn dark small" onClick={() => nav.open({ type: 'sync' })}>
             Verbinden
           </button>
         </div>
       )}
-
-      {SECTIONS.map((cat) => (
-        <div key={cat}>
-          <div className="section-title">
-            <span className="section-emoji">{CATEGORY_INFO[cat].emoji}</span>
-            <div>
-              <h2>{CATEGORY_INFO[cat].title}</h2>
-              <p className="muted">{CATEGORY_INFO[cat].text}</p>
-            </div>
-          </div>
-          <div className="game-list">
-            {GAMES.filter((g) => g.category === cat).map((g) => (
-              <GameCard key={g.id} game={g} />
+      {gamesFor(filter).map(({ category, games }) => (
+        <div key={category} className="game-group">
+          <h2>{CATEGORY_TITLE[category]}</h2>
+          <div className="game-tiles">
+            {games.map((g) => (
+              <button key={g.id} className="game-tile" onClick={() => nav.open({ type: 'game', id: g.id })}>
+                <span>
+                  <GameIcon id={g.id} />
+                </span>
+                {g.name}
+              </button>
             ))}
           </div>
         </div>
       ))}
-
       <p className="hint center">Siege und Rekorde teilt ihr beim Paar-Sync automatisch.</p>
     </section>
   );

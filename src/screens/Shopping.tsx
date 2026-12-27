@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import { SHOPPING_DONE } from '../data/messages';
+import { Icon } from '../components/icons';
 import { Empty } from '../components/ui';
 import { cls, usePeople } from '../lib/hooks';
 import { heartBurst, showLove } from '../lib/love';
@@ -11,31 +12,33 @@ import type { ShopCategory, ShoppingItem } from '../lib/types';
 
 const BASICS = ['Milch', 'Eier', 'Vollkornbrot', 'Bananen', 'Äpfel', 'Haferflocken', 'Joghurt', 'Tomaten', 'Gurke', 'Wasser', 'Kaffee', 'Toilettenpapier'];
 
-function ShopRow({ item, onToggle }: { item: ShoppingItem; onToggle: (item: ShoppingItem, e: MouseEvent<HTMLButtonElement>) => void }) {
+/** Ein Artikel: Antippen hakt ab, der Punkt zeigt in eurer Farbe, wer ihn aufgeschrieben hat. */
+function ShopRow({ item, editing, onToggle }: { item: ShoppingItem; editing: boolean; onToggle: (item: ShoppingItem, e: MouseEvent<HTMLButtonElement>) => void }) {
   const data = useData();
-  const by = data.persons[item.addedBy];
+  const { me } = usePeople();
   return (
-    <div className={cls('shop-row', item.done && 'done')}>
-      <button className="check" onClick={(e) => onToggle(item, e)} aria-label={item.done ? 'Zurück auf die Liste' : 'Abhaken'}>
-        {item.done ? '✓' : ''}
+    <li className={cls('line shop-row', item.done && 'done')}>
+      <button className="shop-main" onClick={(e) => onToggle(item, e)} aria-pressed={item.done}>
+        <span className="todo-circle">{item.done && <Icon name="haken" size={17} />}</span>
+        <b>{item.name}</b>
+        {item.qty !== undefined && <span className="shop-qty">{formatShopQty(item.qty, item.unit)}</span>}
+        {!editing && <span className={cls('person-dot', item.addedBy === me.id ? 'ich' : 'du')} role="img" aria-label={`von ${data.persons[item.addedBy].name}`} />}
       </button>
-      <span className="shop-name">{item.name}</span>
-      {item.qty !== undefined && <span className="shop-qty">{formatShopQty(item.qty, item.unit)}</span>}
-      <span className="shop-by" title={`hinzugefügt von ${by.name}`}>
-        {by.emoji}
-      </span>
-      <button className="icon-btn small ghost" onClick={() => actions.removeShopping(item.id)} aria-label={`${item.name} löschen`}>
-        ✕
-      </button>
-    </div>
+      {editing && (
+        <button className="line-act quiet" onClick={() => actions.removeShopping(item.id)} aria-label={`${item.name} löschen`}>
+          <Icon name="zu" size={20} />
+        </button>
+      )}
+    </li>
   );
 }
 
 /** Ansicht „Einkauf“ unter Essen. */
 export function Shopping() {
   const data = useData();
-  const { me, partner } = usePeople();
   const [text, setText] = useState('');
+  const [typing, setTyping] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [category, setCategory] = useState<ShopCategory | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -45,6 +48,9 @@ export function Shopping() {
   const parsed = parseShoppingInput(text);
   const guessed = text.trim() ? guessCategory(parsed.name) : 'sonstiges';
   const activeCat = category ?? guessed;
+  // Die Klassiker helfen am Anfang der Liste und beim Eintippen, sonst stehen sie nur im Weg.
+  const onList = new Set(open.map((i) => i.name));
+  const basics = open.length < 3 || typing ? BASICS.filter((b) => !onList.has(b)) : [];
 
   const add = (e?: FormEvent) => {
     e?.preventDefault();
@@ -86,84 +92,90 @@ export function Shopping() {
 
   return (
     <>
-      <form className="add-form" onSubmit={add}>
+      <form className="pill-form" onSubmit={add}>
         <input
           value={text}
           onChange={(e) => {
             setText(e.target.value);
             setCategory(null);
           }}
-          placeholder="z. B. 2 Avocados oder 500 g Quark"
+          onFocus={() => setTyping(true)}
+          placeholder="Was fehlt noch? Z. B. 2 Avocados"
           aria-label="Artikel hinzufügen"
           enterKeyHint="done"
         />
-        <button className="btn primary" type="submit" disabled={!text.trim()} aria-label="Hinzufügen">
-          +
+        <button type="submit" disabled={!text.trim()} aria-label="Hinzufügen">
+          <Icon name="plus" />
         </button>
       </form>
       {text.trim() && (
         <div className="chips cat-chips">
           {SHOP_CATEGORIES.map((c) => (
             <button key={c.id} type="button" className={cls('chip', c.id === activeCat && 'active')} onClick={() => setCategory(c.id)}>
-              {c.emoji} {c.label}
+              {c.label}
             </button>
           ))}
         </div>
       )}
-
-      {!open.length && !inCart.length && (
-        <Empty emoji="🧺" title="Die Liste ist leer">
-          Tippe oben etwas ein oder füge Zutaten direkt aus einem Rezept hinzu. Hier ein paar Klassiker:
-        </Empty>
-      )}
-
-      {!text.trim() && (
+      {!text.trim() && basics.length > 0 && (
         <div className="chips basics">
-          {BASICS.map((b) => (
+          {basics.map((b) => (
             <button key={b} className="chip" onClick={() => actions.addShopping([{ name: b, category: guessCategory(b) }])}>
-              + {b}
+              {b}
             </button>
           ))}
         </div>
+      )}
+
+      {!items.length && (
+        <Empty emoji="🧺" title="Die Liste ist leer">
+          Tippe oben etwas ein oder füge Zutaten direkt aus einem Rezept hinzu.
+        </Empty>
       )}
 
       {SHOP_CATEGORIES.map((c) => {
         const inCat = open.filter((i) => i.category === c.id);
         if (!inCat.length) return null;
         return (
-          <div key={c.id} className="card shop-group">
-            <h3>
-              {c.emoji} {c.label}
-            </h3>
-            {inCat.map((i) => (
-              <ShopRow key={i.id} item={i} onToggle={toggle} />
-            ))}
+          <div key={c.id} className="shop-group">
+            <h3>{c.label}</h3>
+            <ul className="lines">
+              {inCat.map((i) => (
+                <ShopRow key={i.id} item={i} editing={editing} onToggle={toggle} />
+              ))}
+            </ul>
           </div>
         );
       })}
 
       {inCart.length > 0 && (
-        <div className="card shop-group cart">
-          <div className="card-head">
-            <h3>✅ Im Wagen</h3>
-            <button className="link" onClick={() => actions.clearDoneShopping()}>
+        <div className="shop-group">
+          <div className="list-head">
+            <h3>Im Wagen</h3>
+            <button className="list-more" onClick={() => actions.clearDoneShopping()}>
               Liste aufräumen
             </button>
           </div>
-          {inCart.map((i) => (
-            <ShopRow key={i.id} item={i} onToggle={toggle} />
-          ))}
+          <ul className="lines">
+            {inCart.map((i) => (
+              <ShopRow key={i.id} item={i} editing={editing} onToggle={toggle} />
+            ))}
+          </ul>
         </div>
       )}
 
-      {open.length > 0 && (
-        <button className="btn soft block" onClick={share}>
-          {copied ? '✓ Kopiert!' : `📤 Liste an ${partner.name} schicken`}
-        </button>
+      {items.length > 0 && (
+        <div className="btn-row">
+          <button className="btn soft" onClick={() => setEditing((e) => !e)}>
+            {editing ? 'Fertig' : 'Bearbeiten'}
+          </button>
+          {open.length > 0 && (
+            <button className="btn soft" onClick={share}>
+              {copied ? 'Kopiert' : 'Liste schicken'}
+            </button>
+          )}
+        </div>
       )}
-      <p className="hint center">
-        {me.emoji} und {partner.emoji} zeigen, wer etwas auf die Liste gesetzt hat. Kategorien erkennt Arta automatisch.
-      </p>
     </>
   );
 }

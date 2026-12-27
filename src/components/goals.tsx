@@ -10,11 +10,11 @@ export const WEEK_GOAL_MAX = 30;
 
 /** Schnellwahl fürs Wochenziel – gezählt werden die Einheiten von euch beiden zusammen. */
 const WEEK_GOAL_PRESETS: [number, string][] = [
-  [4, '🌱 Sanfter Start'],
-  [6, '🙂 Locker'],
-  [10, '💪 Aktiv'],
-  [14, '🔥 Jeden Tag'],
-  [20, '🏆 Profis'],
+  [4, 'Sanfter Start'],
+  [6, 'Locker'],
+  [10, 'Aktiv'],
+  [14, 'Jeden Tag'],
+  [20, 'Profis'],
 ];
 
 const units = (n: number) => `${n} ${n === 1 ? 'Einheit' : 'Einheiten'}`;
@@ -95,7 +95,7 @@ export function WeekGoalSheet({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Sheet title="🎯 Unser Wochenziel" onClose={onClose}>
+    <Sheet title="Unser Wochenziel" onClose={onClose}>
       <div className="goal-big">
         <ProgressRing value={week.total} max={goal} size={150} stroke={13} className="sport">
           <b>
@@ -105,7 +105,7 @@ export function WeekGoalSheet({ onClose }: { onClose: () => void }) {
         </ProgressRing>
         <p className="goal-status">
           {left === 0
-            ? '🎉 Geschafft! Alles, was diese Woche noch dazukommt, ist Bonus.'
+            ? 'Geschafft! Alles, was diese Woche noch dazukommt, ist Bonus.'
             : daysLeft === 1
               ? `Heute ist der letzte Tag: noch ${units(left)} bis zum Ziel.`
               : `Noch ${units(left)} bis Sonntag – ihr habt noch ${days(daysLeft)} Zeit. 💪`}
@@ -114,7 +114,7 @@ export function WeekGoalSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="inset">
-        <h3>📅 Diese Woche</h3>
+        <h3>Diese Woche</h3>
         <div className="steps-bars goal-bars" role="img" aria-label={`Diese Woche: du ${units(mine)}, ${partner.name} ${units(theirs)}`}>
           {byDay.map((x) => (
             <div key={x.date} className={cls('steps-day', x.date === today && 'today active')}>
@@ -138,12 +138,12 @@ export function WeekGoalSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="inset">
-        <h3>🎯 Ziel einstellen</h3>
+        <h3>Ziel einstellen</h3>
         <WeekGoalPicker />
       </div>
 
       <div className="inset">
-        <h3>💡 Gut zu wissen</h3>
+        <h3>Gut zu wissen</h3>
         <ul className="how">
           <li>Gezählt werden nur abgehakte Einheiten aus dem Tagesplan (✓) – geplant allein reicht nicht.</li>
           <li>Ihr sammelt zusammen: Wer wie viele schafft, ist egal. Hauptsache, ihr kommt gemeinsam ans Ziel.</li>
@@ -153,7 +153,7 @@ export function WeekGoalSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="inset">
-        <h3>🗓️ Die letzten Wochen</h3>
+        <h3>Die letzten Wochen</h3>
         {past.map((w) => (
           <div key={w.start} className="goal-week">
             <span className="muted small">
@@ -176,7 +176,7 @@ export function WeekGoalSheet({ onClose }: { onClose: () => void }) {
           nav.setTab('sport');
         }}
       >
-        💪 Einheit planen
+        Einheit planen
       </button>
     </Sheet>
   );
@@ -209,7 +209,7 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
             : 'Heute ist ein guter Tag, um eine neue Serie zu starten. 🌱';
 
   return (
-    <Sheet title="🔥 Unsere Paar-Serie" onClose={onClose}>
+    <Sheet title="Unsere Paar-Serie" onClose={onClose}>
       <div className="goal-big">
         <div className={cls('streak-flame', n === 0 && 'cold')}>
           <span aria-hidden="true">🔥</span>
@@ -222,7 +222,7 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="inset">
-        <h3>☀️ Heute</h3>
+        <h3>Heute</h3>
         <div className="streak-today">
           {[
             { who: me, name: 'Du', on: meToday },
@@ -245,7 +245,7 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
               nav.setTab('sport');
             }}
           >
-            💪 Einheit für heute planen
+            Einheit für heute planen
           </button>
         ) : (
           !partnerToday && (
@@ -256,14 +256,14 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
                 nav.open({ type: 'cheer' });
               }}
             >
-              📣 {partner.name} anfeuern
+              {partner.name} anfeuern
             </button>
           )
         )}
       </div>
 
       <div className="inset">
-        <h3>🗓️ Die letzten 14 Tage</h3>
+        <h3>Die letzten 14 Tage</h3>
         <div className="streak-days">
           {history.map((day) => {
             const a = myDays.has(day);
@@ -285,7 +285,7 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="inset">
-        <h3>🏆 Rekorde</h3>
+        <h3>Rekorde</h3>
         <div className="streak-records">
           <div>
             <b>{days(best)}</b>
@@ -303,11 +303,11 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="inset">
-        <h3>⚙️ Was zählt als aktiver Tag?</h3>
+        <h3>Was zählt als aktiver Tag?</h3>
         <p className="muted small">Immer: mindestens eine abgehakte Sport-Einheit (✓). Auf Wunsch zählt auch ein Spaziergang-Tag mit:</p>
         <label className="toggle-line">
           <input type="checkbox" checked={!!data.couple.streakSteps} onChange={(e) => actions.updateCouple({ streakSteps: e.target.checked })} />
-          👣 Erreichtes Schrittziel zählt auch
+          Erreichtes Schrittziel zählt auch
         </label>
         <p className="muted small">Gilt für euch beide und für eure eigenen Serien.</p>
       </div>

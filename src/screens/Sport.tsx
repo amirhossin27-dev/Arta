@@ -1,226 +1,250 @@
 import { useRef, useState } from 'react';
-import { EXERCISES, MUSCLE_BY_ID, MUSCLES, PLACE_LABEL, type ExerciseCategory, type Muscle } from '../data/exercises';
-import { ExerciseCard, MuscleCheck, PlanRow } from '../components/exercise';
+import { EXERCISES, EXERCISE_BY_ID, MUSCLES, PLACE_LABEL, type Exercise, type ExerciseCategory, type Muscle } from '../data/exercises';
+import { ExerciseRow, MuscleButton, MuscleSheet, PlanRow } from '../components/exercise';
+import { Figure } from '../components/figures';
+import { FilterGroup, FilterSheet, SearchBar } from '../components/filter';
 import { WeekBar } from '../components/goals';
-import { StepsCard } from '../components/steps';
+import { StepsSection } from '../components/steps';
 import { Chips, Empty, Segmented, WeekStrip } from '../components/ui';
 import { dailyUnits } from '../lib/daily';
-import { formatShort, relativeDay, todayKey } from '../lib/date';
+import { todayKey } from '../lib/date';
 import { usePeople } from '../lib/hooks';
-import { useLive } from '../lib/live';
-import { activeMinutes, burnedFor, planFor } from '../lib/stats';
+import { activeMinutes, burnedFor, planFor, SLOT_LABEL } from '../lib/stats';
 import { useData } from '../lib/store';
-import type { Place } from '../lib/types';
+import type { PlanItem, Place } from '../lib/types';
 import { nav, useUI } from '../lib/ui';
 
-type View = 'angebot' | 'plan' | 'alle';
+type View = 'heute' | 'uebungen';
 
-function dayWord(date: string): string {
-  const label = relativeDay(date);
-  return ['Heute', 'Morgen', 'Gestern'].includes(label) ? label.toLowerCase() : `den ${formatShort(date)}`;
+/** So viele Übungen zeigt die Liste auf einmal, der Rest kommt per „Mehr anzeigen“. */
+const PAGE = 20;
+
+const CATEGORIES: ExerciseCategory[] = ['Kraft', 'Cardio', 'Core', 'Ausdauer', 'Mobilität'];
+
+/** Die eine Hauptsache unter Sport: die nächste Einheit, sonst ein Vorschlag oder das Tagesergebnis. */
+function NextUnit({ date, plan, idea }: { date: string; plan: PlanItem[]; idea?: Exercise }) {
+  const data = useData();
+  const { me } = usePeople();
+  const today = todayKey();
+  const next = plan.find((p) => !p.done);
+  if (!next && plan.length) {
+    return (
+      <div className="next-unit">
+        <div>
+          <p>{plan.length === 1 ? 'Eine Einheit' : `${plan.length} Einheiten`}</p>
+          <h2>Alles geschafft</h2>
+          <p>
+            {activeMinutes(data, date, me.id)} Min aktiv, {burnedFor(data, date, me.id)} kcal verbrannt
+          </p>
+        </div>
+      </div>
+    );
+  }
+  const ex = next ? EXERCISE_BY_ID[next.exerciseId] : date >= today ? idea : undefined;
+  if (!ex) return <p className="muted">An diesem Tag war nichts geplant.</p>;
+  const when = next && (next.time ?? SLOT_LABEL[next.slot].label.toLowerCase());
+  return (
+    <div className="next-unit">
+      <Figure category={ex.category} />
+      <div className="next-unit-row">
+        <div>
+          <p>{!next ? 'Vorschlag für dich' : date === today ? `Als Nächstes, ${when}` : date > today ? `Geplant, ${when}` : 'Noch offen'}</p>
+          <h2>{ex.name}</h2>
+          <p>{ex.amount}</p>
+        </div>
+        <button className="btn dark" onClick={() => nav.open({ type: 'exercise', id: ex.id, date, planFirst: !next })}>
+          {next ? 'Starten' : 'Einplanen'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
-const SECTIONS: { place: Place; sub: string }[] = [
-  { place: 'zuhause', sub: 'Ohne Geräte, auf kleinstem Raum' },
-  { place: 'draussen', sub: 'Frische Luft tanken' },
-  { place: 'zusammen', sub: 'Partner-Übungen – nur im Team möglich' },
-];
-
-export function Sport() {
+/** Ansicht „Heute“: Wochenziel, nächste Einheit, dein Plan, ein paar Ideen und die Schritte. */
+function SportDay() {
   const data = useData();
   const { me, partner } = usePeople();
-  const live = useLive();
   const { sportDate: date } = useUI();
-  const [view, setView] = useState<View>('angebot');
+  const [allIdeas, setAllIdeas] = useState(false);
+
+  const plan = planFor(data, date, me.id);
+  const theirs = planFor(data, date, partner.id);
+  const planned = new Set(plan.map((p) => p.exerciseId));
+  const units = dailyUnits(date);
+  const groups = [units.zuhause, units.draussen, units.zusammen].map((g) => g.filter((e) => !planned.has(e.id)));
+  const suggestion = plan.length ? undefined : groups[0][0];
+  const ideas = groups.map((g) => g.filter((e) => e !== suggestion));
+  const count = ideas.flat().length;
+
+  return (
+    <>
+      <WeekStrip value={date} onChange={nav.setSportDate} marks={(k) => planFor(data, k, me.id).length} />
+      {date !== todayKey() && (
+        <button className="link center-link" onClick={() => nav.setSportDate(todayKey())}>
+          Zurück zu heute
+        </button>
+      )}
+      <WeekBar />
+      <NextUnit date={date} plan={plan} idea={suggestion} />
+
+      {plan.length > 0 && (
+        <div className="list-section">
+          <div className="list-head">
+            <h2>Dein Plan</h2>
+            <span className="list-info">
+              {plan.filter((p) => p.done).length} von {plan.length} erledigt
+            </span>
+          </div>
+          <ul className="todos">
+            {plan.map((p) => (
+              <PlanRow key={p.id} item={p} editable />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {theirs.length > 0 && (
+        <div className="list-section">
+          <div className="list-head">
+            <h2>Plan von {partner.name}</h2>
+            <button className="list-more" onClick={() => nav.open({ type: 'cheer' })}>
+              Anfeuern
+            </button>
+          </div>
+          <ul className="todos">
+            {theirs.map((p) => (
+              <PlanRow key={p.id} item={p} editable={false} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {date >= todayKey() && count > 0 && (
+        <div className="list-section">
+          <div className="list-head">
+            <h2>{date === todayKey() ? 'Ideen für heute' : 'Ideen für diesen Tag'}</h2>
+            <button className="list-more" onClick={() => setAllIdeas((a) => !a)} aria-expanded={allIdeas}>
+              {allIdeas ? 'Weniger' : `Alle ${count}`}
+            </button>
+          </div>
+          <ul className="lines">
+            {(allIdeas ? ideas.flat() : ideas.flatMap((g) => g.slice(0, 1))).map((ex) => (
+              <ExerciseRow key={ex.id} ex={ex} date={date} planned={false} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <StepsSection date={date} />
+    </>
+  );
+}
+
+/** Ansicht „Übungen“: alle durchsuchen und filtern, dazu der Muskel-Check. */
+function Exercises() {
+  const data = useData();
+  const { me } = usePeople();
+  const { sportDate: date } = useUI();
   const [place, setPlace] = useState<'alle' | Place>('alle');
   const [cat, setCat] = useState<'alle' | ExerciseCategory>('alle');
   const [muscle, setMuscle] = useState<'alle' | Muscle>('alle');
   const [query, setQuery] = useState('');
-  const allRef = useRef<HTMLDivElement>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const [sheet, setSheet] = useState<'filter' | 'muskeln' | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const units = dailyUnits(date);
-  const myPlan = planFor(data, date, me.id);
-  const partnerPlan = planFor(data, date, partner.id);
-  const planned = new Set(myPlan.map((p) => p.exerciseId));
-  const done = myPlan.filter((p) => p.done).length;
-
-  const filtered = EXERCISES.filter(
+  const planned = new Set(planFor(data, date, me.id).map((p) => p.exerciseId));
+  const active = [place, cat, muscle].filter((f) => f !== 'alle').length;
+  const text = query.trim().toLowerCase();
+  const list = EXERCISES.filter(
     (e) =>
       (place === 'alle' || e.place === place) &&
       (cat === 'alle' || e.category === cat) &&
       (muscle === 'alle' || e.muscles.includes(muscle)) &&
-      (!query.trim() || e.name.toLowerCase().includes(query.trim().toLowerCase())),
+      (!text || e.name.toLowerCase().includes(text)),
   );
+  const found = `${list.length} ${list.length === 1 ? 'Übung' : 'Übungen'}`;
 
-  const findFor = (m: Muscle) => {
-    setView('alle');
-    setPlace('alle');
-    setCat('alle');
-    setQuery('');
-    setMuscle(m);
-    requestAnimationFrame(() => allRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const change = (fn: () => void) => {
+    fn();
+    setLimit(PAGE);
   };
+  const reset = () =>
+    change(() => {
+      setPlace('alle');
+      setCat('alle');
+      setMuscle('alle');
+      setQuery('');
+    });
 
   return (
-    <section className="screen">
-      <WeekBar />
-
-      <div className="hero hero-ich">
-        <h2>{relativeDay(date)}</h2>
-        <div className="hero-stats">
-          <div>
-            <b>
-              {done}/{myPlan.length}
-            </b>
-            <span>erledigt</span>
+    <>
+      <SearchBar value={query} onChange={(q) => change(() => setQuery(q))} placeholder={`${EXERCISES.length} Übungen durchsuchen`} active={active} onFilter={() => setSheet('filter')} />
+      <MuscleButton date={date} onOpen={() => setSheet('muskeln')} />
+      <div ref={listRef} className="list-section scroll-anchor">
+        {(active > 0 || text) && (
+          <div className="list-head">
+            <span className="list-info">{found}</span>
+            <button className="list-more" onClick={reset}>
+              Filter zurücksetzen
+            </button>
           </div>
-          <div>
-            <b>{activeMinutes(data, date, me.id)}</b>
-            <span>aktive Min.</span>
-          </div>
-          <div>
-            <b>{burnedFor(data, date, me.id)}</b>
-            <span>kcal verbrannt</span>
-          </div>
-        </div>
+        )}
+        <ul className="lines">
+          {list.slice(0, limit).map((ex) => (
+            <ExerciseRow key={ex.id} ex={ex} date={date} planned={planned.has(ex.id)} />
+          ))}
+        </ul>
+        {!list.length && <Empty emoji="🤷" title="Keine Übung gefunden" />}
       </div>
-
-      <WeekStrip value={date} onChange={nav.setSportDate} marks={(k) => planFor(data, k, me.id).length} />
-      {date !== todayKey() && (
-        <button className="link center-link" onClick={() => nav.setSportDate(todayKey())}>
-          ↩︎ Zurück zu heute
+      {list.length > limit && (
+        <button className="btn soft block" onClick={() => setLimit(limit + PAGE * 2)}>
+          Mehr anzeigen ({list.length - limit} weitere)
         </button>
       )}
 
-      <StepsCard date={date} />
+      {sheet === 'filter' && (
+        <FilterSheet result={`${found} zeigen`} onReset={active || text ? reset : undefined} onClose={() => setSheet(null)}>
+          <FilterGroup title="Wo?">
+            <Chips value={place} onChange={(p) => change(() => setPlace(p))} options={[['alle', 'Überall'], ...(['zuhause', 'draussen', 'zusammen'] as const).map((p): [Place, string] => [p, PLACE_LABEL[p].label])]} />
+          </FilterGroup>
+          <FilterGroup title="Was?">
+            <Chips value={cat} onChange={(c) => change(() => setCat(c))} options={[['alle', 'Alles'], ...CATEGORIES.map((c): [ExerciseCategory, string] => [c, c])]} />
+          </FilterGroup>
+          <FilterGroup title="Welche Muskeln?">
+            <Chips value={muscle} onChange={(m) => change(() => setMuscle(m))} options={[['alle', 'Alle'], ...MUSCLES.map((m): [Muscle, string] => [m.id, m.label])]} />
+          </FilterGroup>
+        </FilterSheet>
+      )}
+      {sheet === 'muskeln' && (
+        <MuscleSheet
+          date={date}
+          onFind={(m) => {
+            reset();
+            setMuscle(m);
+            setSheet(null);
+            requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+    </>
+  );
+}
 
-      <div ref={allRef} className="scroll-anchor" />
+export function Sport() {
+  const [view, setView] = useState<View>('heute');
+  return (
+    <section className="screen">
       <Segmented
         value={view}
         onChange={setView}
         options={[
-          ['angebot', '✨ Angebot'],
-          ['plan', `📋 Plan (${myPlan.length})`],
-          ['alle', '🔎 Alle'],
+          ['heute', 'Heute'],
+          ['uebungen', 'Übungen'],
         ]}
       />
-
-      {view === 'angebot' && (
-        <>
-          <p className="intro">Jeden Tag neue Grundeinheiten – such dir aus, was zu deinem Tag passt, und plan es mit „+“ ein.</p>
-          {SECTIONS.map(({ place: p, sub }) => {
-            const list = p === 'zuhause' ? units.zuhause : p === 'draussen' ? units.draussen : units.zusammen;
-            return (
-              <div key={p} className="section">
-                <div className="section-title">
-                  <span className="section-emoji">{PLACE_LABEL[p].emoji}</span>
-                  <div>
-                    <h2>{PLACE_LABEL[p].label}</h2>
-                    <p className="muted">{sub}</p>
-                  </div>
-                </div>
-                <div className="ex-list">
-                  {list.map((ex) => (
-                    <ExerciseCard key={ex.id} ex={ex} date={date} planned={planned.has(ex.id)} />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-          <MuscleCheck date={date} onFind={findFor} />
-        </>
-      )}
-
-      {view === 'plan' && (
-        <>
-          <div className="card">
-            <div className="card-head">
-              <h2>
-                {me.emoji} Mein Plan
-              </h2>
-              <span className="muted small">{relativeDay(date)}</span>
-            </div>
-            {myPlan.length ? (
-              myPlan.map((p) => <PlanRow key={p.id} item={p} editable />)
-            ) : (
-              <Empty emoji="🗓️" title="Noch keine Einheiten geplant">
-                <button className="btn primary small" onClick={() => setView('angebot')}>
-                  Zum Tagesangebot
-                </button>
-              </Empty>
-            )}
-          </div>
-          <MuscleCheck date={date} onFind={findFor} />
-          <div className="card">
-            <div className="card-head">
-              <h2>
-                {partner.emoji} Plan von {partner.name}
-              </h2>
-              <button className="btn soft small" onClick={() => nav.open({ type: 'cheer' })}>
-                📣 Anfeuern
-              </button>
-            </div>
-            {partnerPlan.length ? (
-              partnerPlan.map((p) => <PlanRow key={p.id} item={p} editable={false} />)
-            ) : (
-              <p className="muted">
-                {partner.name} hat für {dayWord(date)} noch nichts geplant. Plan doch eine kleine Challenge ein – im Tagesangebot bei
-                „Für wen?“ einfach {partner.name} wählen. 😉
-              </p>
-            )}
-            <p className="hint">
-              Was {partner.name} auf dem eigenen Handy plant, {live ? 'erscheint hier automatisch.' : 'siehst du nach dem nächsten Sync.'}
-            </p>
-          </div>
-        </>
-      )}
-
-      {view === 'alle' && (
-        <>
-          <input className="search" type="search" placeholder="Übung suchen …" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <Chips
-            value={place}
-            onChange={setPlace}
-            options={[
-              ['alle', 'Alle Orte'],
-              ['zuhause', '🏠 Zuhause'],
-              ['draussen', '🌳 Draußen'],
-              ['zusammen', '💑 Zusammen'],
-            ]}
-          />
-          <Chips
-            value={cat}
-            onChange={setCat}
-            options={[
-              ['alle', 'Alle'],
-              ['Kraft', 'Kraft'],
-              ['Cardio', 'Cardio'],
-              ['Core', 'Core'],
-              ['Ausdauer', 'Ausdauer'],
-              ['Mobilität', 'Mobilität'],
-            ]}
-          />
-          <Chips value={muscle} onChange={setMuscle} options={[['alle', 'Alle Muskeln'], ...MUSCLES.map((m): [Muscle, string] => [m.id, m.label])]} />
-          <p className="muted small filter-count">
-            {filtered.length} {filtered.length === 1 ? 'Übung' : 'Übungen'}
-            {muscle !== 'alle' && (
-              <>
-                {' '}
-                für <b>{MUSCLE_BY_ID[muscle].label}</b>
-                <button className="link" onClick={() => setMuscle('alle')}>
-                  ✕ Filter weg
-                </button>
-              </>
-            )}
-          </p>
-          <div className="ex-list">
-            {filtered.map((ex) => (
-              <ExerciseCard key={ex.id} ex={ex} date={date} planned={planned.has(ex.id)} />
-            ))}
-            {!filtered.length && <Empty emoji="🤷" title="Keine Übung gefunden" />}
-          </div>
-        </>
-      )}
+      {view === 'heute' ? <SportDay /> : <Exercises />}
     </section>
   );
 }

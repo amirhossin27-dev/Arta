@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { RANDOM_POPUPS } from './data/messages';
-import { AddMealSheet, RecipeSheet } from './components/food';
+import { AddMealSheet, MealSheet, RecipeSheet } from './components/food';
 import { FoodScanSheet } from './components/foodScan';
 import { ExerciseSheet } from './components/exercise';
 import { GameScreen } from './games/GameScreen';
@@ -9,7 +9,8 @@ import { LoveLayer } from './components/LoveLayer';
 import { Cupid } from './components/Cupid';
 import { CrashGuard, SheetCrashed, TabCrashed } from './components/CrashGuard';
 import { DiaryEditSheet, DiaryEntrySheet, DiaryMonthSheet } from './components/diary';
-import { PhotoSheet } from './components/photos';
+import { AlbumSheet, PhotoSheet } from './components/photos';
+import { CouponsSheet, DateIdeaSheet, NotesSheet } from './components/love';
 import { NoteSheet } from './components/notes';
 import { PersonSheet } from './components/person';
 import { CheerSheet, SettingsSheet, SyncSheet } from './components/sheets';
@@ -139,8 +140,7 @@ function useOpenFromNotification() {
       if (tab === 'tagebuch') return nav.openDiary();
       if (tab === 'einkauf') return nav.openFood('einkauf');
       if (!TABS.some((t) => t.id === tab)) return;
-      if (tab === 'liebe') nav.setLoveView('wir');
-      nav.setTab(tab as Tab);
+      nav.goTab(tab as Tab);
     };
     const m = window.location.hash.match(/tab=([a-z]+)/);
     if (m) {
@@ -211,7 +211,7 @@ export default function App() {
   return (
     <div className="app" data-tab={ui.tab}>
       <main key={ui.tab}>
-        <PageHead tab={ui.tab} />
+        <PageHead tab={ui.tab} loveView={ui.loveView} />
         <CrashGuard fallback={(retry) => <TabCrashed retry={retry} />}>
           {ui.tab === 'heute' && <Today />}
           {ui.tab === 'sport' && <Sport />}
@@ -229,6 +229,7 @@ export default function App() {
         {sheet?.type === 'recipe' && <RecipeSheet key={sheet.id} id={sheet.id} date={sheet.date} onClose={close} />}
         {sheet?.type === 'recipeEdit' && <RecipeEditSheet key={sheet.id ?? sheet.from ?? 'neu'} id={sheet.id} from={sheet.from} date={sheet.date} onClose={close} />}
         {sheet?.type === 'addMeal' && <AddMealSheet date={sheet.date} meal={sheet.meal} onClose={close} />}
+        {sheet?.type === 'meal' && <MealSheet date={sheet.date} meal={sheet.meal} onClose={close} />}
         {sheet?.type === 'foodScan' && <FoodScanSheet date={sheet.date} meal={sheet.meal} onClose={close} />}
         {sheet?.type === 'sync' && <SyncSheet code={sheet.code} onClose={close} />}
         {sheet?.type === 'settings' && <SettingsSheet onClose={close} />}
@@ -244,7 +245,11 @@ export default function App() {
         {sheet?.type === 'event' && <EventSheet key={sheet.id ?? 'neu'} id={sheet.id} date={sheet.date} back={sheet.back} onClose={close} />}
         {sheet?.type === 'calendar' && <CalendarSheet back={sheet.back} onClose={close} />}
         {sheet?.type === 'gesund' && <GesundSheet view={sheet.view} onClose={close} />}
-        {sheet?.type === 'photo' && <PhotoSheet id={sheet.id} onClose={close} />}
+        {sheet?.type === 'photo' && <PhotoSheet id={sheet.id} back={sheet.back} onClose={close} />}
+        {sheet?.type === 'album' && <AlbumSheet onClose={close} />}
+        {sheet?.type === 'notes' && <NotesSheet onClose={close} />}
+        {sheet?.type === 'coupons' && <CouponsSheet onClose={close} />}
+        {sheet?.type === 'dateIdea' && <DateIdeaSheet onClose={close} />}
         {sheet?.type === 'memos' && <MemosSheet onClose={close} />}
         {sheet?.type === 'memo' && <MemoSheet key={sheet.id ?? `neu-${sheet.template ?? ''}`} id={sheet.id} template={sheet.template} back={sheet.back} onClose={close} />}
         {sheet?.type === 'diaryMonth' && <DiaryMonthSheet date={sheet.date} onClose={close} />}

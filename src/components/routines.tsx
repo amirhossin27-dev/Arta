@@ -93,7 +93,7 @@ export function PartnerRoutines({ partner, date }: { partner: Person; date: stri
         <span>
           {partner.emoji} {partner.name}
         </span>
-        <span className="muted small">{allDone(s) ? '🎉 alles geschafft' : `${s.done.size}/${s.routines.length} erledigt`}</span>
+        <span className="muted small">{allDone(s) ? 'alles geschafft' : `${s.done.size}/${s.routines.length} erledigt`}</span>
       </p>
       <div className="routine-chips">
         {s.routines.map((r) =>
@@ -212,10 +212,10 @@ function RoutineEditor({ r, route }: { r: Routine; route: CalendarRoute }) {
           }}
         />
         <button className="btn soft small" onClick={() => openCalendar(r, route)}>
-          📅 In den Kalender
+          In den Kalender
         </button>
       </div>
-      <span className="routine-edit-status">{r.remind ? `🔔 Arta erinnert dich täglich um ${r.time}.` : '🔕 Keine Erinnerung – nur zum Abhaken.'}</span>
+      <span className="routine-edit-status">{r.remind ? `Arta erinnert dich täglich um ${r.time}.` : 'Keine Erinnerung – nur zum Abhaken.'}</span>
     </div>
   );
 }
@@ -234,7 +234,7 @@ function CustomRoutine() {
   };
   return (
     <div className="inset">
-      <h3>✏️ Eigene Routine</h3>
+      <h3>Eigene Routine</h3>
       <div className="routine-emojis" role="radiogroup" aria-label="Symbol">
         {ROUTINE_EMOJIS.map((x) => (
           <button key={x} className={cls('routine-emoji', x === emoji && 'active')} onClick={() => setEmoji(x)} role="radio" aria-checked={x === emoji}>
@@ -291,8 +291,8 @@ function RoutinesView() {
       {mine.length < MAX_ROUTINES && <CustomRoutine />}
       <div className="notice info small">
         <b>So erinnert dich Arta</b>
-        <span>🔔 Zur Uhrzeit kommt eine kleine Einblendung, sobald Arta offen ist – und eine Mitteilung, solange Arta im Hintergrund läuft ({notifyActive() ? 'Mitteilungen sind an' : 'Mitteilungen in den Einstellungen einschalten'}).</span>
-        <span>📅 Damit sich dein Handy auch bei geschlossener App meldet: „Kalender“ legt einen täglichen Termin mit Hinweis an.</span>
+        <span>Zur Uhrzeit kommt eine kleine Einblendung, sobald Arta offen ist – und eine Mitteilung, solange Arta im Hintergrund läuft ({notifyActive() ? 'Mitteilungen sind an' : 'Mitteilungen in den Einstellungen einschalten'}).</span>
+        <span>Damit sich dein Handy auch bei geschlossener App meldet: „Kalender“ legt einen täglichen Termin mit Hinweis an.</span>
       </div>
     </>
   );
@@ -308,7 +308,7 @@ function TipsView() {
   return (
     <>
       <div className="health-filter">
-        <Chips value={cat} onChange={setCat} options={[['alle', '✨ Alle'], ...TIP_CATEGORIES.map((c): [TipCategory, string] => [c.id, `${c.emoji} ${c.label}`])]} />
+        <Chips value={cat} onChange={setCat} options={[['alle', 'Alle'], ...TIP_CATEGORIES.map((c): [TipCategory, string] => [c.id, `${c.emoji} ${c.label}`])]} />
       </div>
       <div className="health-tips">
         {tips.map((t) => (
@@ -332,17 +332,17 @@ type GesundView = NonNullable<Extract<SheetState, { type: 'gesund' }>['view']>;
 export function GesundSheet({ view: initial = 'routinen', onClose }: { view?: GesundView; onClose: () => void }) {
   const [view, setView] = useState<GesundView>(initial);
   return (
-    <Sheet title="🌿 Gesundheit" onClose={onClose}>
+    <Sheet title="Gesundheit" onClose={onClose}>
       <Segmented
         value={view}
         onChange={setView}
         options={[
-          ['routinen', '💚 Meine Routinen'],
-          ['tipps', '💡 Tipps'],
+          ['routinen', 'Meine Routinen'],
+          ['tipps', 'Tipps'],
         ]}
       />
       {view === 'routinen' ? <RoutinesView /> : <TipsView />}
-      <p className="health-disclaimer">⚕️ {HEALTH_DISCLAIMER}</p>
+      <p className="health-disclaimer">{HEALTH_DISCLAIMER}</p>
     </Sheet>
   );
 }

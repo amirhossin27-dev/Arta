@@ -16,18 +16,20 @@ Unten liegen fünf Bereiche (Heute, Sport, Essen, Wir, Spiele) und der rote **Pl
 - **🌿 Gesundheit:** ein Tipp des Tages (rund 50 Tipps zu Vitaminen, Hausmitteln wie Schwarzkümmelöl, Schlaf, Trinken, Darm und Kopf – passend zur Jahreszeit) und tägliche Routinen zum Abhaken, z. B. Vitamin D am Morgen oder Schwarzkümmelöl am Abend. Jede Person pflegt ihre eigenen; der Schatz sieht, was geschafft ist, und kann mit einem Tipp liebevoll erinnern. Arta erinnert zur Uhrzeit (Einblendung bzw. Mitteilung), und „In den Kalender“ legt einen täglichen Termin mit Hinweis an, der sich auch bei geschlossener App meldet. Alle Routinen geschafft = 3 Herzpunkte.
 
 **💪 Sport**
+- Ganz oben die nächste Einheit zum Starten, darunter dein Plan und der von deinem Schatz
 - Gemeinsames Wochenziel als Balken in euren Farben und die Paar-Serie
 - Jeden Tag ein neues Angebot an Grundeinheiten: 5 für zuhause, 3 für draußen und 2 Partner-Übungen
 - 50 Übungen mit Anleitung, Dauer, Schwierigkeit und kcal (berechnet aus eurem Gewicht)
 - Einplanen für dich, deinen Schatz (als kleine Challenge 😜) oder euch beide, mit Uhrzeit, bis zu 2 Wochen im Voraus
 - Eingebauter Timer, Wochenansicht und Bonuspunkte, wenn ihr eine gemeinsame Einheit beide schafft
-- **👣 Schritte** von euch beiden: Tagesziel mit Ring, kleines Schritte-Duell und Wochenbalken. Mitzählen über den Bewegungssensor, solange Arta offen ist (das Display bleibt dafür an), oder die Zahl aus der Health-App / Google Fit eintragen. Web-Apps dürfen nicht auf Apple Health oder Google Fit zugreifen und im Hintergrund keine Sensoren lesen – deshalb dieser Weg.
-- **🍎 Automatisch aus Apple Health (iPhone):** Ein Kurzbefehl liest die Schritte von heute und schickt sie an euren Live-Raum, auch wenn Arta zu ist. Mit einer Automation („App wird geschlossen“ / Tageszeit) läuft das von allein. Die Anleitung mit Kopier-Knöpfen steht in Arta unter Sport → 👣 Schritte → Eintragen → „Apple Health verbinden“.
+- **Schritte** von euch beiden als zwei Balken. Dahinter stecken Tagesziel, kleines Schritte-Duell und eure Woche. Mitzählen über den Bewegungssensor, solange Arta offen ist (das Display bleibt dafür an), oder die Zahl aus der Health-App / Google Fit eintragen. Web-Apps dürfen nicht auf Apple Health oder Google Fit zugreifen und im Hintergrund keine Sensoren lesen – deshalb dieser Weg.
+- **Automatisch aus Apple Health (iPhone):** Ein Kurzbefehl liest die Schritte von heute und schickt sie an euren Live-Raum, auch wenn Arta zu ist. Mit einer Automation („App wird geschlossen“ / Tageszeit) läuft das von allein. Die Anleitung mit Kopier-Knöpfen steht in Arta unter Sport → Schritte → „Eintragen und Woche“ → „Apple Health verbinden“.
 
 **🥗 Essen**
-- Tägliche kcal-Bilanz (Tagesziel + Sport − Essen) mit Eiweiß, Kohlenhydraten und Fett
-- „Gerichte des Tages“ und ein Rezeptbuch mit 135 einfachen, gesunden Rezepten
-- **Eigene Rezepte:** im Rezeptbuch anlegen, bearbeiten und löschen. Beide sehen und ändern sie, die Kalorien rechnet Arta aus den Zutaten aus (oder ihr tragt sie selbst ein). Mitgelieferte Rezepte bleiben unverändert, lassen sich über „✏️ Anpassen“ aber als eigene Kopie ändern
+- Eine große Zahl zeigt, wie viele Kalorien heute noch gehen (Tagesziel + Sport − Essen). Eiweiß, Kohlenhydrate und Fett stehen hinter „Nährwerte“
+- Die vier Mahlzeiten als Liste, dazu eine Idee für die nächste offene
+- „Gerichte des Tages“ und ein Rezeptbuch mit 135 einfachen, gesunden Rezepten, mit Suche und Filtern nach Ernährung, Art und Küche
+- **Eigene Rezepte:** im Rezeptbuch anlegen, bearbeiten und löschen. Beide sehen und ändern sie, die Kalorien rechnet Arta aus den Zutaten aus (oder ihr tragt sie selbst ein). Mitgelieferte Rezepte bleiben unverändert, lassen sich über „Anpassen“ aber als eigene Kopie ändern
 - Nährwerte werden aus den Zutaten berechnet; Portionen sind umrechenbar
 - Schnell-Eintrag für Alltagsessen (Döner, Cappuccino, Pizza …) oder eigene Einträge
 - Zutaten mit einem Tipp auf die Einkaufsliste, Favoriten, kcal-Rechner
@@ -37,19 +39,21 @@ Unten liegen fünf Bereiche (Heute, Sport, Essen, Wir, Spiele) und der rote **Pl
 - Auf „Heute“ stehen die nächsten Termine, unter „Wir“ die ganze Liste nach Monaten. Der Jahrestag aus den Einstellungen steht automatisch mit drin
 - Trägt dein Schatz einen Termin ein, meldet sich dein Handy mit einer Mitteilung
 - **Kalender-Abo fürs iPhone:** einmal „Kalender abonnieren“ tippen – danach landen alle Termine von euch beiden von allein im iPhone-Kalender, Änderungen und Löschungen auch. Das iPhone holt das Abo selbst ab (meist alle 15 Minuten bis paar Stunden); Arta zeigt, wann zuletzt. Geht auch mit Google Kalender („Per URL“)
-- Oder einzelne Termine direkt übernehmen („📲 In meinen iPhone-Kalender“ → Safari zeigt „Zum Kalender hinzufügen“)
+- Oder einzelne Termine direkt übernehmen („In meinen iPhone-Kalender“ → Safari zeigt „Zum Kalender hinzufügen“)
 - Braucht den Live-Sync und den Push-Relay (siehe unten)
 
 **🛒 Einkauf (Reiter unter „Essen“)**
 - Gemeinsame Liste mit automatischen Kategorien („500 g Quark“ und „2 Avocados“ werden erkannt)
-- Abhaken, aufräumen und die Liste per WhatsApp verschicken
+- Der Punkt an jedem Artikel zeigt in eurer Farbe, wer ihn aufgeschrieben hat
+- Abhaken, bearbeiten, aufräumen und die Liste per WhatsApp verschicken
 
 **💞 Wir**
-- Zähler „Tage zusammen“, Countdown zum nächsten Jahrestag und Meilensteine
+- Zähler „Tage zusammen“ mit dem, was als Nächstes kommt: Jahrestag oder ein runder Tag
+- Eure neuesten Fotos und eine Liste mit allem, was euch zwei angeht: Tagebuch, Termine, Notizen, Botschaften, Gutscheine, Date-Idee, Zyklus. Unter jedem Namen steht das Neueste, ein rosa Punkt heißt: neu von deinem Schatz
 - Herzen senden, Liebesbotschaften (auch als versteckte Überraschung, die beim anderen zufällig auftaucht)
 - Liebes-Gutscheine verschenken und einlösen, Date-Ideen-Generator
 
-**📖 Beziehungstagebuch (Reiter unter „Wir“)**
+**📖 Beziehungstagebuch (unter „Wir“)**
 - Schöne und schwierige Momente festhalten: was passiert ist, wie es sich angefühlt hat, für welchen Tag (auch nachträglich) und auf Wunsch mit Foto. Bei Schwierigem gibt es zusätzlich „Was würde dir helfen?“
 - Alle Einträge seht ihr beide. Ändern und löschen kann sie nur, wer sie geschrieben hat; der andere kann antworten und ein Herz dalassen
 - Schwieriges bleibt „noch offen“, bis einer von euch „Das haben wir geklärt“ antippt
@@ -57,7 +61,7 @@ Unten liegen fünf Bereiche (Heute, Sport, Essen, Wir, Spiele) und der rote **Pl
 - Neue Einträge und Antworten melden sich als Mitteilung. Bei Schwierigem steht dort nicht, worum es geht
 - Schließt sich das Fenster beim Schreiben, bleibt der angefangene Text als Entwurf erhalten
 
-**🌸 Zyklus (Reiter unter „Wir“)**
+**🌸 Zyklus (unter „Wir“)**
 - Periodenkalender: Beginn und Ende der Periode eintragen, Blutungsstärke, Symptome und Notizen als Tagebuch
 - Vorhersage der nächsten Perioden, des Eisprungs und der fruchtbaren Tage – je mehr Einträge, desto genauer (Durchschnitt der letzten Zyklen)
 - Aktueller Zyklustag und Phase (Menstruation, Follikelphase, Eisprung, Lutealphase) mit Erklärung, Sport- und Ernährungstipps
@@ -67,7 +71,7 @@ Unten liegen fünf Bereiche (Heute, Sport, Essen, Wir, Spiele) und der rote **Pl
 - Die Vorhersagen sind Schätzungen – kein Verhütungsmittel und kein Ersatz für ärztliche Beratung
 
 **🎮 Spiele (Arta Arcade)**
-- Kurze Klassiker für zwischendurch: an einem Handy zu zweit, **online jeder am eigenen Handy**, gegen die KI 🤖 oder allein
+- Kurze Klassiker für zwischendurch: an einem Handy zu zweit, **online jeder am eigenen Handy**, gegen die KI 🤖 oder allein – die Auswahl oben zeigt nur, was gerade passt
 - Karten & Würfel: Uno, Mau-Mau (7 = zwei ziehen, 8 = aussetzen, Bube wünscht), Rommé, Kniffel (auch allein), Mensch ärgere dich nicht, **Fitness-Würfel** – der Würfel bestimmt Übung und Wiederholungen, jede Runde wird es mehr, wer zuerst aufgibt, verliert
 - Brett & Strategie: Schach (mit Rochade, en passant, Umwandlung, Patt und Remis), Dame (deutsche Regeln: Schlagpflicht, Mehrfachsprung, fliegende Dame), Mühle (mit Springen ab drei Steinen), Schiffe versenken, Vier gewinnt, Tic-Tac-Toe
 - Rätseln & Raten: Stadt Land Fluss (mit Wortliste und Veto für Quatsch-Antworten), Wer ist wer? (24 Gesichter, 18 Fragen) und Pärchen-Memory
@@ -76,7 +80,7 @@ Unten liegen fünf Bereiche (Heute, Sport, Essen, Wir, Spiele) und der rote **Pl
 - Bei Spielen mit verdeckten Karten oder Flotten kommt an einem Handy zwischen den Zügen ein Sichtschutz – „Gib das Handy weiter, nicht spicken!“
 - **Online gegeneinander:** Wer verbunden ist (Live-Sync, siehe unten), wählt im Spiel „🌐 Online“ – der Schatz bekommt sofort eine Einladung und tippt „Mitspielen“. Züge gehen verschlüsselt über denselben Live-Raum, „Nochmal“ startet die Revanche, und eine laufende Partie lässt sich nach dem Schließen der App fortsetzen
 - Einsatz wählen: Wer verliert, schenkt dem anderen automatisch einen Liebes-Gutschein (Kuss, Massage, Abwasch …)
-- Gesamtwertung mit Krone 👑, Siege und Rekorde werden beim Sync geteilt; 8-Bit-Sounds lassen sich abschalten
+- Gesamtwertung aller Duelle als Balken in euren Farben, Siege und Rekorde werden beim Sync geteilt; 8-Bit-Sounds lassen sich abschalten
 
 **✨ Liebes-Einblendungen**
 Kleine Pop-ups, Herzchen und Konfetti: beim Öffnen, nach jedem Workout, wenn der Tagesplan geschafft ist und zwischendurch. Wie oft das passiert, stellt ihr in den Einstellungen ein.
@@ -84,7 +88,7 @@ Kleine Pop-ups, Herzchen und Konfetti: beim Öffnen, nach jedem Workout, wenn de
 **🔔 Mitteilungen aufs Handy**
 - Schickt dir dein Schatz eine Botschaft, eine Anfeuerung, Herzen, einen Gutschein oder eine Spiel-Einladung, meldet sich dein Handy mit einer Mitteilung – Antippen öffnet gleich den passenden Bereich
 - Überraschungs-Botschaften werden nicht verraten, die tauchen weiter zufällig in der App auf
-- Arta fragt einmal unter „Wir“, ob sie Bescheid geben darf; ein- und ausschalten in den Einstellungen unter „🔔 Mitteilungen“ (pro Handy), dort gibt es auch eine Probe-Mitteilung
+- Arta fragt einmal unter „Wir“, ob sie Bescheid geben darf; ein- und ausschalten in den Einstellungen unter „Mitteilungen“ (pro Handy), dort gibt es auch eine Probe-Mitteilung
 - Ohne weitere Einrichtung kommen Mitteilungen, solange Arta läuft – auch im Hintergrund, bis das Handy die App schlafen legt. Damit sie auch bei **ganz geschlossener App** ankommen, braucht es einmalig den kostenlosen Push-Relay (siehe unten)
 - iPhone: Mitteilungen gehen nur, wenn Arta auf dem Home-Bildschirm liegt (ab iOS 16.4)
 
