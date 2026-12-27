@@ -1,332 +1,168 @@
-import { useState } from 'react';
-import { COUPON_TEMPLATES, DATE_IDEAS, type DateCategory } from '../data/messages';
-import { UpcomingCard } from '../components/events';
-import { MemosCard } from '../components/memos';
-import { NoteComposer } from '../components/notes';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Icon, type IconName } from '../components/icons';
+import { sendNoteWithLove } from '../components/notes';
 import { NotifyPrompt } from '../components/notify';
-import { PhotoAlbum } from '../components/photos';
-import { Chips, Empty, Segmented } from '../components/ui';
-import { dailyQuestion } from '../lib/daily';
-import { diffDays, formatDate, formatDateTime, nextAnniversary } from '../lib/date';
-import { unseenEntries } from '../lib/diary';
+import { PhotoCollage, useCover } from '../components/photos';
+import { dailyDateIdea, dailyQuestion } from '../lib/daily';
+import { formatDate } from '../lib/date';
+import { DIARY_KINDS, entryText, sortedEntries, unseenEntries } from '../lib/diary';
+import { occurrenceTitle, upcoming, whenText } from '../lib/events';
 import { sendHeartWithLove } from '../lib/heart';
-import { cls, usePeople, useToday } from '../lib/hooks';
-import { heartBurst, showLove } from '../lib/love';
-import { pickRandom } from '../lib/random';
-import { alive, heartsOn, notesFor, pendingSurprises } from '../lib/stats';
-import { actions, useData, useDevice } from '../lib/store';
-import { other } from '../lib/types';
+import { usePeople, useToday } from '../lib/hooks';
+import { isUnseen, itemsOf, memoLabel, sortedMemos } from '../lib/memos';
+import { livePhotos } from '../lib/photos';
+import { alive, notesFor, pendingSurprises } from '../lib/stats';
+import { useData, useDevice } from '../lib/store';
+import { together } from '../lib/together';
 import { nav, useUI } from '../lib/ui';
-import { Cycle } from './Cycle';
+import { Cycle, useCycleToday } from './Cycle';
 import { Diary } from './Diary';
 
-const MILESTONES = [100, 200, 365, 500, 730, 1000, 1500, 2000, 2500, 3000, 3650, 5000];
-
-function Together() {
+/** Die eine Zahl unter „Wir“. Antippen zeigt, seit wann und was danach kommt. */
+function DaysTogether() {
   const data = useData();
-  const { me, partner } = usePeople();
   const today = useToday();
-  const anniversary = data.couple.anniversary;
-  const days = anniversary ? diffDays(anniversary, today) : undefined;
-  const next = anniversary ? nextAnniversary(anniversary, today) : undefined;
-  const milestone = days !== undefined ? MILESTONES.find((m) => m > days) : undefined;
-
+  const [open, setOpen] = useState(false);
+  const { anniversary } = data.couple;
+  const t = together(anniversary, today);
+  if (!t) {
+    return (
+      <button className="btn soft block" onClick={() => nav.open({ type: 'settings' })}>
+        Kennenlerndatum eintragen
+      </button>
+    );
+  }
   return (
-    <div className="hero hero-heart">
-      <div className="couple-big">
-        <span>{me.emoji}</span>
-        <span className="pulse-heart">❤️</span>
-        <span>{partner.emoji}</span>
-      </div>
-      <h1 className="center">
-        {me.name} &amp; {partner.name}
-      </h1>
-      {days !== undefined && days >= 0 && next ? (
-        <>
-          <p className="together-days">
-            <b>{days}</b> Tage zusammen
-          </p>
-          <div className="hero-meta center">
-            {next.inDays === 0 ? (
-              <span>🎉 Heute ist euer {next.years}. Jahrestag!</span>
-            ) : (
-              <span>
-                🎂 noch {next.inDays} Tage bis zum {next.years}. Jahrestag
-              </span>
-            )}
-            {milestone && <span>✨ Tag {milestone} in {milestone - days} Tagen</span>}
-          </div>
-          <p className="hero-sub center">seit dem {formatDate(anniversary!)}</p>
-        </>
-      ) : (
-        <button className="btn glass" onClick={() => nav.open({ type: 'settings' })}>
-          📅 Kennenlerndatum eintragen
-        </button>
-      )}
-    </div>
-  );
-}
-
-function Inbox() {
-  const data = useData();
-  const device = useDevice();
-  const { me, partner } = usePeople();
-  const [box, setBox] = useState<'inbox' | 'sent'>('inbox');
-  const { inbox, sent } = notesFor(data, device.me);
-  const surprises = pendingSurprises(data, device.me).length;
-  const list = box === 'inbox' ? inbox : sent;
-
-  return (
-    <div className="card">
-      <Segmented
-        value={box}
-        onChange={setBox}
-        options={[
-          ['inbox', `📬 Von ${partner.name} (${inbox.length})`],
-          ['sent', `📤 Gesendet (${sent.length})`],
-        ]}
-      />
-      {box === 'inbox' && surprises > 0 && (
-        <p className="surprise-hint">
-          🎁 {surprises === 1 ? 'Eine Überraschung wartet' : `${surprises} Überraschungen warten`} auf dich … lass dich überraschen!
+    <div>
+      <button className="days-together" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <b>{t.days.toLocaleString('de-DE')}</b>
+        <span>
+          {t.days === 1 ? 'Tag' : 'Tage'} zusammen
+          <small>{t.next}</small>
+        </span>
+      </button>
+      {open && (
+        <p className="list-info">
+          Seit dem {formatDate(anniversary!)}
+          {t.later && ` · ${t.later}`}
         </p>
       )}
-      {list.length === 0 ? (
-        <Empty emoji={box === 'inbox' ? '📭' : '✉️'} title={box === 'inbox' ? 'Noch keine Post' : 'Noch nichts gesendet'}>
-          {box === 'inbox' ? `Sobald ${partner.name} dir etwas schickt und ihr synchronisiert, landet es hier.` : 'Schreib oben deine erste Liebesbotschaft!'}
-        </Empty>
-      ) : (
-        <div className="notes">
-          {list.map((n) => {
-            const from = data.persons[n.from];
-            const mine = n.from === me.id;
-            return (
-              <div key={n.id} className={cls('note', mine && 'mine', n.kind === 'cheer' && 'cheer')}>
-                <span className="avatar">{from.emoji}</span>
-                <div className="note-bubble">
-                  <p>
-                    {n.kind === 'cheer' && '📣 '}
-                    {n.text}
-                  </p>
-                  <span className="note-meta">
-                    {formatDateTime(n.createdAt)}
-                    {n.surprise && ' · 🎁 Überraschung'}
-                    {mine && (n.seen ? ' · gelesen ✓✓' : ' · noch nicht gelesen')}
-                  </span>
-                </div>
-                {mine && (
-                  <button className="icon-btn small ghost" onClick={() => actions.deleteNote(n.id)} aria-label="Botschaft löschen">
-                    ✕
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }
 
-function Coupons() {
-  const data = useData();
-  const device = useDevice();
+/** Schnell etwas Liebes schreiben oder ein Herz schicken. Überraschungen und WhatsApp gibt es unter „Botschaften“. */
+function QuickNote() {
   const { partner } = usePeople();
-  const [box, setBox] = useState<'mine' | 'given'>('mine');
-  const [creating, setCreating] = useState(false);
-  const [custom, setCustom] = useState('');
-  const all = alive(data.coupons).sort((a, b) => b.createdAt - a.createdAt);
-  const mine = all.filter((c) => c.to === device.me);
-  const given = all.filter((c) => c.from === device.me);
-  const list = box === 'mine' ? mine : given;
-
-  const give = (title: string, emoji: string) => {
-    actions.addCoupon(title, emoji);
-    setCreating(false);
-    setCustom('');
-    setBox('given');
-    showLove({ emoji: '🎟️', title: 'Gutschein verschenkt!', text: `„${title}“ – ${partner.name} wird sich freuen. 💝`, tone: 'love' });
+  const [text, setText] = useState('');
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    sendNoteWithLove(text, partner.name);
+    setText('');
   };
-
   return (
-    <div className="card">
-      <div className="card-head">
-        <h2>🎟️ Gutscheine</h2>
-        <button className="btn soft small" onClick={() => setCreating((c) => !c)}>
-          {creating ? 'Abbrechen' : '+ Verschenken'}
+    <div className="quick-note">
+      <form className="pill-form" onSubmit={send}>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Schreib etwas Liebes" aria-label={`Botschaft an ${partner.name}`} enterKeyHint="send" />
+        <button type="submit" disabled={!text.trim()} aria-label="Botschaft senden">
+          <Icon name="senden" size={22} />
         </button>
-      </div>
-      {creating && (
-        <div className="inset">
-          <p className="muted">Wähle einen Gutschein für {partner.name}:</p>
-          <div className="coupon-templates">
-            {COUPON_TEMPLATES.map((t) => (
-              <button key={t.title} className="chip" onClick={() => give(t.title, t.emoji)}>
-                {t.emoji} {t.title}
-              </button>
-            ))}
-          </div>
-          <div className="add-form">
-            <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Oder eigener Gutschein …" maxLength={80} />
-            <button className="btn primary" onClick={() => custom.trim() && give(custom.trim(), '💝')} disabled={!custom.trim()}>
-              🎁
-            </button>
-          </div>
-        </div>
-      )}
-      <Segmented
-        value={box}
-        onChange={setBox}
-        small
-        options={[
-          ['mine', `Für mich (${mine.filter((c) => !c.redeemedAt).length})`],
-          ['given', `Verschenkt (${given.length})`],
-        ]}
-      />
-      {list.length === 0 ? (
-        <p className="muted center">{box === 'mine' ? `Noch keine Gutscheine von ${partner.name}. Vielleicht mal einen Wink geben? 😉` : 'Verschenke deinen ersten Gutschein!'}</p>
-      ) : (
-        <div className="coupons">
-          {list.map((c) => (
-            <div key={c.id} className={cls('coupon', !!c.redeemedAt && 'redeemed')}>
-              <span className="coupon-emoji">{c.emoji}</span>
-              <div className="coupon-body">
-                <b>{c.title}</b>
-                <span className="muted small">
-                  {c.redeemedAt ? `eingelöst ${formatDateTime(c.redeemedAt)}` : box === 'mine' ? `von ${data.persons[c.from].name}` : `für ${data.persons[c.to].name}`}
-                </span>
-              </div>
-              {box === 'mine' && !c.redeemedAt && (
-                <button
-                  className="btn primary small"
-                  onClick={(e) => {
-                    actions.redeemCoupon(c.id);
-                    heartBurst(e, c.emoji, 8);
-                    showLove({ emoji: c.emoji, title: 'Gutschein eingelöst!', text: `„${c.title}“ – sag ${partner.name} Bescheid und genießt es! 💕`, big: true, tone: 'party' });
-                  }}
-                >
-                  Einlösen
-                </button>
-              )}
-              {box === 'given' && !c.redeemedAt && (
-                <button className="icon-btn small ghost" onClick={() => actions.deleteCoupon(c.id)} aria-label="Gutschein zurückziehen">
-                  ✕
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function DateIdeas() {
-  const [cat, setCat] = useState<'alle' | DateCategory>('alle');
-  const pool = DATE_IDEAS.filter((d) => cat === 'alle' || d.category === cat);
-  const [idea, setIdea] = useState(() => pickRandom(DATE_IDEAS));
-  const roll = (c = cat) => {
-    const options = DATE_IDEAS.filter((d) => (c === 'alle' || d.category === c) && d !== idea);
-    setIdea(pickRandom(options.length ? options : pool));
-  };
-  return (
-    <div className="card date-card">
-      <h2>🎲 Date-Idee</h2>
-      <Chips
-        value={cat}
-        onChange={(c) => {
-          setCat(c);
-          roll(c);
-        }}
-        options={[
-          ['alle', 'Alle'],
-          ['Aktiv', '🏃 Aktiv'],
-          ['Kulinarisch', '🍝 Kulinarisch'],
-          ['Gemütlich', '🛋️ Gemütlich'],
-          ['Abenteuer', '🧭 Abenteuer'],
-        ]}
-      />
-      <div className="date-idea" key={idea.text}>
-        <span className="date-emoji">{idea.emoji}</span>
-        <div>
-          <span className="tag">{idea.category}</span>
-          <p>{idea.text}</p>
-        </div>
-      </div>
-      <button className="btn soft block" onClick={() => roll()}>
-        🔀 Andere Idee
+      </form>
+      <button className="heart-btn" onClick={(e) => sendHeartWithLove(e, partner.name)} aria-label={`Herz an ${partner.name} senden`}>
+        <Icon name="herz" filled />
       </button>
     </div>
   );
 }
 
-function Us() {
+function Row({ icon, name, info, fresh, onClick }: { icon: IconName; name: string; info: ReactNode; fresh?: boolean; onClick: () => void }) {
+  return (
+    <li>
+      <button className="line hub-row" onClick={onClick}>
+        <Icon name={icon} />
+        <span className="line-main">
+          <b>{name}</b>
+          <span>{info}</span>
+        </span>
+        {fresh && <span className="person-dot du" role="img" aria-label="Neu" />}
+      </button>
+    </li>
+  );
+}
+
+/** Was es unter „Wir“ gibt, jeweils mit dem Neuesten darunter. */
+function Rows({ album }: { album: boolean }) {
   const data = useData();
   const device = useDevice();
-  const { partner } = usePeople();
+  const { me, partner } = usePeople();
   const today = useToday();
-  const sentToday = heartsOn(data, today, device.me);
-  const receivedToday = heartsOn(data, today, partner.id);
+  const cycle = useCycleToday();
+
+  const entry = sortedEntries(data)[0];
+  const entryHead = entry && (entryText(entry).head || DIARY_KINDS[entry.kind].label);
+  const [event] = upcoming(data, today);
+  const memos = sortedMemos(data);
+  const items = memos[0] ? itemsOf(data, memos[0].id) : [];
+  const memoInfo = memos[0] && `${memoLabel(data, memos[0])}${items.length ? `, ${items.filter((i) => i.done).length} von ${items.length}` : ''}`;
+  const surprises = pendingSurprises(data, me.id).length;
+  const [note] = notesFor(data, me.id).inbox;
+  const coupons = alive(data.coupons)
+    .filter((c) => c.to === me.id && !c.redeemedAt)
+    .sort((a, b) => b.createdAt - a.createdAt);
 
   return (
+    <ul className="lines">
+      <Row
+        icon="buch"
+        name="Tagebuch"
+        info={entry ? `${entry.by === me.id ? 'Du' : partner.name}: ${entryHead}` : 'Haltet fest, was ihr erlebt'}
+        fresh={unseenEntries(data, partner.id, device.diarySeen).size > 0}
+        onClick={() => nav.setLoveView('tagebuch')}
+      />
+      <Row icon="kalender" name="Termine" info={event ? `${occurrenceTitle(event)}: ${whenText(event, today)}` : 'Noch nichts geplant'} onClick={() => nav.open({ type: 'events' })} />
+      <Row icon="zettel" name="Notizen" info={memoInfo ?? 'Packliste, Geschenkideen, Filme'} fresh={memos.some((m) => isUnseen(data, m, me.id, device.memosSeen))} onClick={() => nav.open({ type: 'memos' })} />
+      <Row
+        icon="brief"
+        name="Botschaften"
+        info={surprises ? (surprises === 1 ? 'Eine Überraschung wartet auf dich' : `${surprises} Überraschungen warten auf dich`) : note ? note.text : 'Noch keine Post'}
+        onClick={() => nav.open({ type: 'notes' })}
+      />
+      <Row
+        icon="ticket"
+        name="Gutscheine"
+        info={coupons.length ? `${coupons[0].title}${coupons.length > 1 ? ` und ${coupons.length - 1} mehr` : ''}` : `${partner.name} eine Freude machen`}
+        onClick={() => nav.open({ type: 'coupons' })}
+      />
+      <Row icon="spiele" name="Date-Idee" info={dailyDateIdea(today).text} onClick={() => nav.open({ type: 'dateIdea' })} />
+      <Row icon="blume" name="Zyklus" info={cycle?.status ?? 'Kalender, Tipps und Kinderwunsch'} onClick={() => nav.setLoveView('zyklus')} />
+      {album && <Row icon="bild" name="Fotos" info={livePhotos(data).length ? `${livePhotos(data).length} in eurem Album` : 'Legt euer Album an'} onClick={() => nav.open({ type: 'album' })} />}
+    </ul>
+  );
+}
+
+function Us() {
+  const today = useToday();
+  const cover = useCover();
+  return (
     <>
-      <Together />
+      <DaysTogether />
+      <QuickNote />
       <NotifyPrompt />
-
-      <div className="card heart-card">
-        <button className="big-heart" onClick={(e) => sendHeartWithLove(e, partner.name)} aria-label={`Herz an ${partner.name} senden`}>
-          ❤️
-        </button>
-        <div>
-          <b>Herz an {partner.name} senden</b>
-          <p className="muted">
-            Heute {sentToday}× gesendet · {receivedToday}× von {partner.name} bekommen
-          </p>
-        </div>
-      </div>
-
-      <UpcomingCard />
-      <MemosCard />
-      <PhotoAlbum />
-      <div className="card">
-        <h2>💌 Liebesbotschaft schreiben</h2>
-        <NoteComposer />
-      </div>
-      <Inbox />
-      <Coupons />
-      <DateIdeas />
-
-      <div className="card question-card">
-        <p className="eyebrow">💬 Frage des Tages</p>
-        <p className="big-text">{dailyQuestion(today)}</p>
-        <p className="hint">Fragt euch das heute Abend beim Essen. 🍽️</p>
-      </div>
+      {cover.length > 0 && <PhotoCollage photos={cover} />}
+      <Rows album={!cover.length} />
+      <p className="day-question">
+        <small>Frage des Tages</small>
+        {dailyQuestion(today)}
+      </p>
     </>
   );
 }
 
 export function Love() {
   const { loveView } = useUI();
-  const data = useData();
-  const device = useDevice();
-  const diaryNew = loveView !== 'tagebuch' && unseenEntries(data, other(device.me), device.diarySeen).size > 0;
   return (
     <section className="screen">
-      <Segmented
-        value={loveView}
-        onChange={nav.setLoveView}
-        options={[
-          ['wir', 'Wir zwei'],
-          [
-            'tagebuch',
-            <>
-              Tagebuch
-              {diaryNew && <span className="seg-dot" role="img" aria-label="Neues im Tagebuch" />}
-            </>,
-          ],
-          ['zyklus', 'Zyklus'],
-        ]}
-      />
       {loveView === 'wir' && <Us />}
       {loveView === 'tagebuch' && <Diary />}
       {loveView === 'zyklus' && <Cycle />}

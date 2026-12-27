@@ -35,21 +35,46 @@ export function PhotoFreqPicker() {
 /** Was die Häufigkeiten bedeuten. */
 export const CUPID_FREQ_HINT = 'Oft = alle 2 Min. · Normal = alle 5 Min. · Selten = alle 12 Min. – nur unter „Heute“ und „Wir“.';
 
+/** Titelbilder fürs Album: die neuesten Fotos, die schon auf diesem Handy sind. */
+export function useCover(): Photo[] {
+  const data = useData();
+  const local = useLocalPhotos();
+  return livePhotos(data)
+    .filter((p) => local.has(p.id))
+    .slice(0, 3);
+}
+
+function CoverPhoto({ id }: { id: string }) {
+  const url = usePhotoUrl(id, 'full');
+  return <span>{url && <img src={url} alt="" draggable={false} />}</span>;
+}
+
+/** Eure neuesten Fotos groß unter „Wir“. Antippen öffnet das Album. */
+export function PhotoCollage({ photos }: { photos: Photo[] }) {
+  return (
+    <button className={cls('collage', `n${photos.length}`)} onClick={() => nav.open({ type: 'album' })} aria-label="Unsere Fotos öffnen">
+      {photos.map((p) => (
+        <CoverPhoto key={p.id} id={p.id} />
+      ))}
+    </button>
+  );
+}
+
 function PhotoTile({ photo }: { photo: Photo }) {
   const { partner } = usePeople();
   const live = useLive();
   const url = usePhotoUrl(photo.id, 'thumb');
   const here = useLocalPhotos().has(photo.id);
   return (
-    <button className={cls('photo-tile', !url && 'waiting')} onClick={() => nav.open({ type: 'photo', id: photo.id })} aria-label={photo.caption || 'Foto ansehen'}>
+    <button className={cls('photo-tile', !url && 'waiting')} onClick={() => nav.open({ type: 'photo', id: photo.id, back: true })} aria-label={photo.caption || 'Foto ansehen'}>
       {url ? <img src={url} alt="" draggable={false} /> : <span className="photo-wait">{here ? '' : live ? '⏳' : '☁️'}</span>}
       {!url && !here && <span className="photo-wait-text">{live ? 'kommt …' : `bei ${partner.name}`}</span>}
     </button>
   );
 }
 
-/** „Unsere Fotos“ unter Wir: Fotos hinzufügen, ansehen und einstellen, wie oft Amor sie bringt. */
-export function PhotoAlbum() {
+/** „Unsere Fotos“: hinzufügen, ansehen und einstellen, wie oft Amor sie bringt. */
+export function AlbumSheet({ onClose }: { onClose: () => void }) {
   const data = useData();
   const { partner } = usePeople();
   const live = useLive();
@@ -105,15 +130,12 @@ export function PhotoAlbum() {
   };
 
   return (
-    <div className="card photo-card">
-      <div className="card-head">
-        <h2>📸 Unsere Fotos</h2>
-        {photos.length > 0 && (
-          <button className="btn soft small" onClick={() => fileRef.current?.click()} disabled={!!progress || free <= 0}>
-            + Fotos
-          </button>
-        )}
-      </div>
+    <Sheet title="Unsere Fotos" onClose={onClose}>
+      {photos.length > 0 && (
+        <button className="btn primary block" onClick={() => fileRef.current?.click()} disabled={!!progress || free <= 0}>
+          Fotos hinzufügen
+        </button>
+      )}
       <input
         ref={fileRef}
         type="file"
@@ -130,7 +152,7 @@ export function PhotoAlbum() {
         <Empty emoji="🖼️" title="Noch keine gemeinsamen Fotos">
           <p>Füge eure Lieblingsbilder hinzu – alle paar Minuten fliegt dann ein kleiner Amor über „Heute“ und „Wir“. Tipp ihn an, und er schießt eins davon aus einem Herz hervor. 💘</p>
           <button className="btn primary" onClick={() => fileRef.current?.click()} disabled={!!progress}>
-            📷 Fotos auswählen
+            Fotos auswählen
           </button>
         </Empty>
       ) : (
@@ -149,17 +171,17 @@ export function PhotoAlbum() {
       )}
       {progress && (
         <p className="hint">
-          ⏳ Foto {Math.min(progress.done + 1, progress.total)} von {progress.total} wird vorbereitet …
+          Foto {Math.min(progress.done + 1, progress.total)} von {progress.total} wird vorbereitet …
         </p>
       )}
       {error && <p className="notice warn small">{error}</p>}
       <div className="photo-freq">
-        <span className="field-label">💘 Wie oft Amor vorbeifliegt</span>
+        <span className="field-label">Wie oft Amor vorbeifliegt</span>
         <PhotoFreqPicker />
         <span className="hint">{CUPID_FREQ_HINT}</span>
       </div>
       {live ? (
-        <p className="hint">⚡ Verschlüsselt geteilt – eure Fotos landen auch auf dem Handy von {partner.name}.</p>
+        <p className="hint">Verschlüsselt geteilt – eure Fotos landen auch auf dem Handy von {partner.name}.</p>
       ) : (
         <p className="hint">
           Die Fotos bleiben auf diesem Handy. Mit dem Live-Sync landen sie verschlüsselt auch bei {partner.name}.{' '}
@@ -168,12 +190,12 @@ export function PhotoAlbum() {
           </button>
         </p>
       )}
-    </div>
+    </Sheet>
   );
 }
 
 /** Ein Foto groß ansehen – eigene Fotos lassen sich beschriften und löschen. */
-export function PhotoSheet({ id, onClose }: { id: string; onClose: () => void }) {
+export function PhotoSheet({ id, back, onClose: closeAll }: { id: string; back?: boolean; onClose: () => void }) {
   const data = useData();
   const device = useDevice();
   const live = useLive();
@@ -184,6 +206,7 @@ export function PhotoSheet({ id, onClose }: { id: string; onClose: () => void })
   const here = useLocalPhotos().has(id);
   const [caption, setCaption] = useState(photo?.caption ?? '');
   const [confirm, setConfirm] = useState(false);
+  const onClose = () => (back ? nav.open({ type: 'album' }) : closeAll());
 
   // Beim Blättern die Bildunterschrift des neuen Fotos übernehmen.
   useEffect(() => {
@@ -193,7 +216,7 @@ export function PhotoSheet({ id, onClose }: { id: string; onClose: () => void })
 
   if (!photo || photo.deleted) {
     return (
-      <Sheet title="📸 Foto" onClose={onClose}>
+      <Sheet title="Foto" onClose={onClose}>
         <Empty emoji="🗑️" title="Dieses Foto gibt es nicht mehr" />
       </Sheet>
     );
@@ -203,20 +226,20 @@ export function PhotoSheet({ id, onClose }: { id: string; onClose: () => void })
   const owner = data.persons[photo.by];
   const go = (step: number) => {
     const next = list[(index + step + list.length) % list.length];
-    if (next) nav.open({ type: 'photo', id: next.id });
+    if (next) nav.open({ type: 'photo', id: next.id, back });
   };
   const saveCaption = () => {
     if (mine && caption.trim() !== (photo.caption ?? '')) actions.setPhotoCaption(id, caption);
   };
 
   return (
-    <Sheet title={photo.caption ? `📸 ${photo.caption}` : '📸 Foto'} onClose={onClose}>
+    <Sheet title={photo.caption || 'Foto'} onClose={onClose}>
       <div className="photo-view" style={{ aspectRatio: `${photo.w} / ${photo.h}` }}>
         {url ? (
           <img src={url} alt={photo.caption ?? 'Gemeinsames Foto'} draggable={false} />
         ) : (
           <div className="photo-view-wait">
-            {here ? '' : live ? `⏳ Das Foto ist noch unterwegs von ${owner.name}s Handy …` : `☁️ Das Foto liegt auf ${owner.name}s Handy – mit dem Live-Sync kommt es auch hierher.`}
+            {here ? '' : live ? `Das Foto ist noch unterwegs von ${owner.name}s Handy …` : `Das Foto liegt auf ${owner.name}s Handy – mit dem Live-Sync kommt es auch hierher.`}
           </div>
         )}
         {list.length > 1 && (
@@ -255,15 +278,15 @@ export function PhotoSheet({ id, onClose }: { id: string; onClose: () => void })
           disabled={!url}
           onClick={() => {
             saveCaption();
-            onClose();
+            closeAll();
             requestCupid({ id });
           }}
         >
-          💘 Von Amor bringen lassen
+          Von Amor bringen lassen
         </button>
         {mine && !confirm && (
           <button className="btn danger-ghost" onClick={() => setConfirm(true)}>
-            🗑️ Löschen
+            Löschen
           </button>
         )}
       </div>

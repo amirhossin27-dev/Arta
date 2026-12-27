@@ -10,7 +10,7 @@ Damit Mitteilungen auch dann ankommen, wenn Arta auf dem Handy **ganz geschlosse
 
 Außerdem liefert er eure **gemeinsamen Termine an den iPhone-Kalender** (Kalender-Abo):
 
-- Jedes Handy legt seine Termine verschlüsselt in euren Live-Raum. Den Kalender-Schlüssel kennt nur die Abo-Adresse, die ihr in Arta unter **📅 Termine → 📲 iPhone-Kalender** bekommt.
+- Jedes Handy legt seine Termine verschlüsselt in euren Live-Raum. Den Kalender-Schlüssel kennt nur die Abo-Adresse, die ihr in Arta unter **Wir → Termine → iPhone-Kalender** bekommt.
 - Holt der Kalender das Abo ab, liest der Worker die beiden Einträge, entschlüsselt sie kurz, führt sie zusammen und gibt eine .ics-Datei zurück. Gespeichert wird nichts – nur ein Zeitstempel „zuletzt abgeholt“ landet im Raum, damit Arta „✓ Abo läuft“ anzeigen kann.
 - Für einzelne Termine schickt er unter `/termin.ics` die Datei zurück, die die App ihm mitgibt – so zeigt Safari auf dem iPhone „Zum Kalender hinzufügen“.
 
@@ -36,7 +36,7 @@ Die Adresse bleibt gleich, in Arta muss nichts geändert werden.
 ## Danach auf beiden Handys
 
 1. Arta einmal öffnen (damit die neue Version geladen ist), am besten über das Symbol auf dem Home-Bildschirm.
-2. Unter **Liebe** auf „Ja, gerne 💞“ tippen oder in den ⚙️ Einstellungen unter **🔔 Mitteilungen** auf „An“ – und die Frage des Handys erlauben.
+2. Unter **Wir** auf „Ja, gerne“ tippen oder in den Einstellungen unter **Mitteilungen** auf „An“ – und die Frage des Handys erlauben.
 3. In den Einstellungen sollte dann stehen: **„✓ Kommt auch an, wenn Arta ganz geschlossen ist.“**
 
 iPhone: Mitteilungen gehen nur, wenn Arta auf dem Home-Bildschirm liegt (Safari → Teilen ⬆️ → „Zum Home-Bildschirm“) und iOS mindestens 16.4 ist.

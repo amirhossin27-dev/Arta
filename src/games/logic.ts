@@ -1,6 +1,6 @@
 import { alive } from '../lib/stats';
 import type { AppData, PersonId } from '../lib/types';
-import { GAME_BY_ID, GAMES, type GameId } from './registry';
+import { GAME_BY_ID, GAMES, type GameId, type GameMeta } from './registry';
 
 /** Spieler 1 sitzt unten (du), Spieler 2 oben (dein Schatz oder die KI 🤖). */
 export type Side = 'p1' | 'p2';
@@ -254,6 +254,13 @@ export function duelTotals(d: AppData): { wins: Record<PersonId, number>; draws:
     out.plays += s.plays;
   }
   return out;
+}
+
+/** Das Spiel, in dem ihr zuletzt gegeneinander angetreten seid. */
+export function lastDuel(d: AppData): GameMeta | undefined {
+  const duels = alive(d.games).filter((s) => (s.wins?.a ?? 0) + (s.wins?.b ?? 0) + (s.draws || 0) > 0);
+  const latest = duels.sort((a, b) => b.lastAt - a.lastAt)[0];
+  return latest && GAME_BY_ID[latest.game as GameId];
 }
 
 /** Ist `a` ein besserer Wert als `b`? */

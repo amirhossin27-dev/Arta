@@ -95,10 +95,10 @@ export function Onboarding({ initialCode }: { initialCode?: string }) {
             <h1>Willkommen bei Arta</h1>
             <p className="lead">Eure gemeinsame App für Liebe, Sport &amp; gutes Essen. Plant zusammen, motiviert euch gegenseitig und schickt euch kleine Liebesbotschaften.</p>
             <ul className="feature-list">
-              <li>💪 Jeden Tag neue Workouts für zuhause, draußen &amp; zu zweit</li>
-              <li>🥗 Gesunde Rezepte mit Kalorien &amp; Tagesbilanz</li>
-              <li>🛒 Gemeinsame Einkaufsliste</li>
-              <li>💌 Liebesbotschaften, Herzen &amp; Gutscheine</li>
+              <li>Jeden Tag neue Workouts für zuhause, draußen &amp; zu zweit</li>
+              <li>Gesunde Rezepte mit Kalorien &amp; Tagesbilanz</li>
+              <li>Gemeinsame Einkaufsliste</li>
+              <li>Liebesbotschaften, Herzen &amp; Gutscheine</li>
             </ul>
             <button className="btn primary block big" onClick={() => setStep('me')}>
               Los geht’s 💞

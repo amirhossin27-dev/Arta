@@ -74,7 +74,7 @@ export function Timer({ seconds }: { seconds: number }) {
             setRunning((r) => !r);
           }}
         >
-          {running ? '⏸ Pause' : left === 0 ? '↺ Nochmal' : '▶ Start'}
+          {running ? 'Pause' : left === 0 ? 'Nochmal' : 'Start'}
         </button>
         <button
           className="icon-btn"

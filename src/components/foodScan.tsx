@@ -36,13 +36,13 @@ const PORTIONS: [string, string][] = [
   ['2', '2×'],
 ];
 
-const CONFIDENCE_LABEL = { hoch: '🎯 ziemlich sicher', mittel: '🤔 gute Schätzung', niedrig: '🌫️ grobe Schätzung' } as const;
+const CONFIDENCE_LABEL = { hoch: 'ziemlich sicher', mittel: 'gute Schätzung', niedrig: 'grobe Schätzung' } as const;
 
 type Phase = 'pick' | 'loading' | 'result' | 'error';
 
 export function FoodScanSheet({ date, meal, onClose }: { date: string; meal: MealType; onClose: () => void }) {
   return (
-    <Sheet title="📸 Essen erkennen" onClose={onClose}>
+    <Sheet title="Essen erkennen" onClose={onClose}>
       <FoodScan date={date} meal={meal} onDone={onClose} />
     </Sheet>
   );
@@ -151,9 +151,9 @@ export function FoodScan({ date, meal: initialMeal, who: fixedWho, onDone }: { d
               <b>Aus der Galerie</b>
             </button>
           </div>
-          <p className="tip">💡 Am besten schräg von oben, mit dem ganzen Teller im Bild. Besteck daneben hilft der KI, die Größe einzuschätzen.</p>
+          <p className="tip">Am besten schräg von oben, mit dem ganzen Teller im Bild. Besteck daneben hilft der KI, die Größe einzuschätzen.</p>
           <button className="link center-link" onClick={() => setEditKey(true)}>
-            🔑 KI-Schlüssel ändern
+            KI-Schlüssel ändern
           </button>
         </>
       )}
@@ -174,15 +174,15 @@ export function FoodScan({ date, meal: initialMeal, who: fixedWho, onDone }: { d
 
       {phase === 'error' && (
         <div className="scan-error">
-          <p>😕 {error}</p>
+          <p>{error}</p>
           <div className="btn-row">
             {image && (
               <button className="btn primary" onClick={() => void run(image, hint)}>
-                🔄 Nochmal versuchen
+                Nochmal versuchen
               </button>
             )}
             <button className="btn soft" onClick={restart}>
-              📷 Neues Foto
+              Neues Foto
             </button>
           </div>
         </div>
@@ -190,9 +190,9 @@ export function FoodScan({ date, meal: initialMeal, who: fixedWho, onDone }: { d
 
       {phase === 'result' && result && !result.isFood && (
         <div className="scan-error">
-          <p>🤔 Hmm, da sehe ich kein Essen. {result.note}</p>
+          <p>Hmm, da sehe ich kein Essen. {result.note}</p>
           <button className="btn primary block" onClick={restart}>
-            📷 Neues Foto
+            Neues Foto
           </button>
         </div>
       )}
@@ -262,12 +262,12 @@ export function FoodScan({ date, meal: initialMeal, who: fixedWho, onDone }: { d
           <div className="scan-fix">
             <input value={hint} onChange={(e) => setHint(e.target.value)} placeholder="Stimmt was nicht? z. B. „Das ist Tofu, kein Hähnchen“" maxLength={300} />
             <button className="btn soft" onClick={() => image && void run(image, hint)} disabled={!hint.trim()}>
-              🔄 Neu schätzen
+              Neu schätzen
             </button>
           </div>
 
           <div className="inset">
-            <h3>🍽️ Eintragen</h3>
+            <h3>Eintragen</h3>
             {!fixedWho && <Segmented value={meal} onChange={setMeal} small options={MEAL_ORDER.map((m) => [m, MEAL_SHORT[m]])} />}
             {fixedWho ? (
               <button className="btn primary block" onClick={() => log(fixedWho)} disabled={!items.length}>
@@ -279,13 +279,13 @@ export function FoodScan({ date, meal: initialMeal, who: fixedWho, onDone }: { d
                   {me.emoji} Für mich
                 </button>
                 <button className="btn soft" onClick={() => log('both')} disabled={!items.length}>
-                  💑 Für uns beide
+                  Für uns beide
                 </button>
               </div>
             )}
           </div>
           <button className="link center-link" onClick={restart}>
-            📷 Anderes Foto
+            Anderes Foto
           </button>
           <p className="hint">Die Werte sind eine KI-Schätzung aus dem Foto und können danebenliegen – Mengen lieber kurz prüfen.</p>
         </>
@@ -348,7 +348,7 @@ function AiKeySetup({ hasKey, onDone }: { hasKey: boolean; onDone: () => void })
       </label>
       {value && !valid && <p className="hint">Der Schlüssel beginnt mit „sk-ant-“ – bitte komplett einfügen.</p>}
       <button className="btn primary block" onClick={save} disabled={!valid}>
-        🔑 Schlüssel speichern
+        Schlüssel speichern
       </button>
       {hasKey && (
         <div className="btn-row">
@@ -367,7 +367,7 @@ function AiKeySetup({ hasKey, onDone }: { hasKey: boolean; onDone: () => void })
         </div>
       )}
       <p className="hint">
-        🔒 Der Schlüssel bleibt nur auf diesem Handy und wird weder synchronisiert noch ins Backup gepackt. Fotos gehen nur zur Erkennung an Anthropic und werden in
+        Der Schlüssel bleibt nur auf diesem Handy und wird weder synchronisiert noch ins Backup gepackt. Fotos gehen nur zur Erkennung an Anthropic und werden in
         Arta nicht gespeichert. Tipp: In der Konsole unter „Limits“ ein Monatslimit setzen.
       </p>
     </div>

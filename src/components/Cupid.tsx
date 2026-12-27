@@ -518,8 +518,7 @@ function CupidShot({ shot, onDone }: { shot: Shot; onDone: () => void }) {
                       className="btn primary"
                       onClick={(e) => {
                         e.stopPropagation();
-                        nav.setLoveView('wir');
-                        nav.setTab('liebe');
+                        nav.open({ type: 'album' });
                         setPhase('close');
                       }}
                     >

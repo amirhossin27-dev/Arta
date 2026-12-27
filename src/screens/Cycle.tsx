@@ -129,7 +129,7 @@ function CycleSetup() {
         <p className="hint">Nicht sicher? Lasst einfach 28 und 5 Tage stehen – ab zwei eingetragenen Perioden rechnet Arta mit euren echten Werten.</p>
         <label className="toggle-line">
           <input type="checkbox" checked={ttc} onChange={(e) => setTtc(e.target.checked)} />
-          🍼 Wir wünschen uns ein Baby – Kinderwunsch-Modus
+          Wir wünschen uns ein Baby – Kinderwunsch-Modus
         </label>
       </div>
 
@@ -140,7 +140,7 @@ function CycleSetup() {
         Die Einträge werden über den Paar-Sync zwischen euch geteilt, damit ihr euch gegenseitig unterstützen könnt.
         {owner !== device.me && ` Am besten trägt ${ownerName} selbst ein – ihr könnt aber beide.`}
       </p>
-      <p className="notice warn small">⚠️ {CYCLE_DISCLAIMER}</p>
+      <p className="notice warn small">{CYCLE_DISCLAIMER}</p>
     </div>
   );
 }
@@ -223,11 +223,11 @@ function CycleHero({ c }: { c: CycleData }) {
       {c.last && (
         <div className="hero-meta">
           {c.current ? (
-            <span>🩸 Periode · Tag {diffDays(c.current.start, c.today) + 1}</span>
+            <span>Periode · Tag {diffDays(c.current.start, c.today) + 1}</span>
           ) : c.lateBy > 0 ? (
-            <span>⏳ {c.lateBy === 1 ? 'Seit 1 Tag' : `Seit ${c.lateBy} Tagen`} überfällig</span>
+            <span>{c.lateBy === 1 ? 'Seit 1 Tag' : `Seit ${c.lateBy} Tagen`} überfällig</span>
           ) : (
-            untilNext !== undefined && <span>🩸 Periode {inDays(untilNext)}</span>
+            untilNext !== undefined && <span>Periode {inDays(untilNext)}</span>
           )}
           {t.fertility && t.phase !== 'spaet' && (
             <span>
@@ -236,7 +236,7 @@ function CycleHero({ c }: { c: CycleData }) {
           )}
           {c.fertile && !c.current && diffDays(c.today, c.fertile.ovulation) >= 0 && (
             <span>
-              🥚 Eisprung {t.byTest && c.fertile.ovulation === c.ovulation ? 'laut Test' : 'ca.'} {relativeDay(c.fertile.ovulation, c.today)}
+              Eisprung {t.byTest && c.fertile.ovulation === c.ovulation ? 'laut Test' : 'ca.'} {relativeDay(c.fertile.ovulation, c.today)}
             </span>
           )}
         </div>
@@ -257,7 +257,7 @@ function CycleHero({ c }: { c: CycleData }) {
         ) : (
           !c.current && (
             <button className="btn glass" onClick={start}>
-              🩸 Periode hat heute begonnen
+              Periode hat heute begonnen
             </button>
           )
         )}
@@ -348,7 +348,7 @@ function TodayCard({ c }: { c: CycleData }) {
     return (
       <div className="card">
         <div className="card-head">
-          <h2>💬 So geht's {names.name} heute</h2>
+          <h2>So geht's {names.name} heute</h2>
           <button className="link" onClick={() => setEdit(true)}>
             Eintragen
           </button>
@@ -381,7 +381,7 @@ function TodayCard({ c }: { c: CycleData }) {
   return (
     <div className="card">
       <div className="card-head">
-        <h2>{isOwner ? '📝 Wie geht’s dir heute?' : `📝 Für ${names.name} eintragen`}</h2>
+        <h2>{isOwner ? 'Wie geht’s dir heute?' : `Für ${names.name} eintragen`}</h2>
         {!isOwner && (
           <button className="link" onClick={() => setEdit(false)}>
             Fertig
@@ -412,7 +412,7 @@ function TipsCard({ c }: { c: CycleData }) {
 
   return (
     <div className="card tips-card">
-      <h2>💡 Tipps für heute</h2>
+      <h2>Tipps für heute</h2>
       <Segmented
         value={who}
         onChange={setWho}
@@ -439,7 +439,7 @@ function TipsCard({ c }: { c: CycleData }) {
         ))}
       </ul>
       <div className="fact">
-        <span className="eyebrow">✨ Wusstet ihr schon?</span>
+        <span className="eyebrow">Wusstet ihr schon?</span>
         <p>{fact}</p>
       </div>
     </div>
@@ -509,13 +509,13 @@ function LoveToggle({ c, date }: { c: CycleData; date: string }) {
   if (!n) {
     return (
       <button className="btn soft block love-btn" onClick={(e) => setLove(e, c, date, 1)}>
-        💞 {whenLabel(c, date)} haben wir uns geliebt
+        {whenLabel(c, date)} haben wir uns geliebt
       </button>
     );
   }
   return (
     <div className="love-row">
-      <span>💞 Uns geliebt</span>
+      <span>Uns geliebt</span>
       <Stepper value={n} min={0} max={MAX_LOVE} onChange={(k) => actions.setLoveDay(date, k)} label="mal" />
     </div>
   );
@@ -622,7 +622,7 @@ function BabyCard({ c }: { c: CycleData }) {
   return (
     <div className="card baby-card" data-stage={s.stage}>
       <div className="card-head">
-        <h2>🍼 Unser Babywunsch</h2>
+        <h2>Unser Babywunsch</h2>
         <span className="tag">Zyklus {s.round}</span>
       </div>
       <div className="baby-stage">
@@ -644,19 +644,19 @@ function BabyCard({ c }: { c: CycleData }) {
       {s.stage !== 'positiv' && <LoveToggle c={c} date={c.today} />}
 
       {c.todayInfo.byTest ? (
-        <p className="hint">🧪 Eisprung per Ovulationstest bestimmt – Fenster und Periode sind jetzt genauer berechnet.</p>
+        <p className="hint">Eisprung per Ovulationstest bestimmt – Fenster und Periode sind jetzt genauer berechnet.</p>
       ) : (
         (s.stage === 'fenster' || (s.stage === 'vorher' && s.days <= 4)) && (
-          <p className="hint">🧪 Ovulationstests helfen beim Timing: Ist einer positiv, tragt ihn unter „Wie geht’s dir heute?“ ein – Arta rechnet den Eisprung dann neu.</p>
+          <p className="hint">Ovulationstests helfen beim Timing: Ist einer positiv, tragt ihn unter „Wie geht’s dir heute?“ ein – Arta rechnet den Eisprung dann neu.</p>
         )
       )}
       {s.round >= 7 && s.stage !== 'positiv' && (
-        <p className="hint">💞 Klappt es nach 12 Zyklen nicht (ab 35 Jahren nach 6), lasst euch beide beraten. Das ist häufig – und oft gut behandelbar.</p>
+        <p className="hint">Klappt es nach 12 Zyklen nicht (ab 35 Jahren nach 6), lasst euch beide beraten. Das ist häufig – und oft gut behandelbar.</p>
       )}
 
       {history.length > 0 && (
         <details className="topic love-history">
-          <summary>📈 Rückblick: euer Timing</summary>
+          <summary>Rückblick: euer Timing</summary>
           <ul className="period-history">
             {history.map((h) => (
               <li key={h.start}>
@@ -688,7 +688,7 @@ function LoveCard({ c }: { c: CycleData }) {
   };
   return (
     <div className="card love-card">
-      <h2>💞 Zweisamkeit</h2>
+      <h2>Zweisamkeit</h2>
       <p className="muted small">Tragt ein, wann ihr euch geliebt habt – ganz diskret, nur für euch zwei.</p>
       <LoveStrip c={c} from={addDays(c.today, -6)} />
       <LoveToggle c={c} date={c.today} />
@@ -697,7 +697,7 @@ function LoveCard({ c }: { c: CycleData }) {
         {fertile > 0 && `, davon ${fertile} an fruchtbaren Tagen`}. Frühere Tage tragt ihr im Kalender nach.
       </p>
       <button className="btn ghost block" onClick={startTtc}>
-        🍼 Wir wünschen uns ein Baby
+        Wir wünschen uns ein Baby
       </button>
     </div>
   );
@@ -738,7 +738,7 @@ function DayDetail({ c, date }: { c: CycleData; date: string }) {
       {past && period && (
         <div className="period-box">
           <span>
-            🩸 Periode ab {formatShort(period.start)}
+            Periode ab {formatShort(period.start)}
             {period.end ? ` bis ${formatShort(period.end)} (${diffDays(period.start, period.end) + 1} Tage)` : ' – Ende noch nicht eingetragen'}
           </span>
           <div className="btn-row tight-wrap">
@@ -760,7 +760,7 @@ function DayDetail({ c, date }: { c: CycleData; date: string }) {
       )}
       {past && !period && recent && (
         <button className="btn soft block" onClick={() => actions.endPeriod(recent.id, date)}>
-          🩸 Periode ging bis zu diesem Tag
+          Periode ging bis zu diesem Tag
         </button>
       )}
       {past && !period && !recent && (
@@ -771,7 +771,7 @@ function DayDetail({ c, date }: { c: CycleData; date: string }) {
             heartBurst(e, '🌸', 6);
           }}
         >
-          🩸 Periode hat an diesem Tag begonnen
+          Periode hat an diesem Tag begonnen
         </button>
       )}
       {past && <LoveToggle c={c} date={date} />}
@@ -862,7 +862,7 @@ function CalendarCard({ c }: { c: CycleData }) {
             setSelected(c.today);
           }}
         >
-          ↩︎ Zurück zu heute
+          Zurück zu heute
         </button>
       )}
       <DayDetail c={c} date={selected} />
@@ -882,9 +882,9 @@ function StatsCard({ c }: { c: CycleData }) {
   return (
     <div className="card">
       <div className="card-head">
-        <h2>📊 {isOwner ? 'Mein' : 'Der'} Zyklus in Zahlen</h2>
+        <h2>{isOwner ? 'Mein' : 'Der'} Zyklus in Zahlen</h2>
         <button className="link" onClick={() => setSettings((o) => !o)}>
-          {settings ? 'Fertig' : '⚙️ Anpassen'}
+          {settings ? 'Fertig' : 'Anpassen'}
         </button>
       </div>
       <div className="cycle-stats">
@@ -915,7 +915,7 @@ function StatsCard({ c }: { c: CycleData }) {
           <div className="symptom-list">
             {c.predictions.map((p) => (
               <span key={p} className="tag pred-tag">
-                🩸 {formatShort(p)}
+                {formatShort(p)}
               </span>
             ))}
           </div>
@@ -933,7 +933,7 @@ function StatsCard({ c }: { c: CycleData }) {
               return (
                 <li key={p.id}>
                   <span>
-                    🩸 {formatShort(p.start)} – {formatShort(periodEnd(p, s.periodLength))}
+                    {formatShort(p.start)} – {formatShort(periodEnd(p, s.periodLength))}
                   </span>
                   <span className="muted small">
                     {len} Tage{!p.end && ' (geschätzt)'}
@@ -968,7 +968,7 @@ function CycleSettingsBox({ c, ownerName }: { c: CycleData; ownerName: string })
       </div>
       <label className="toggle-line">
         <input type="checkbox" checked={!!c.settings.ttc} onChange={(e) => actions.updateCycle(e.target.checked ? { ttc: true, ttcSince: c.today } : { ttc: false, ttcSince: undefined })} />
-        🍼 Kinderwunsch-Modus
+        Kinderwunsch-Modus
       </label>
       {c.settings.ttc && (
         <label className="field">
@@ -1013,7 +1013,7 @@ function DueDateCalc({ c }: { c: CycleData }) {
   const size = week ? [...BABY_SIZES].reverse().find((b) => b.week <= week.weeks) : undefined;
   return (
     <div className="inset due-calc">
-      <h3>🗓️ Geburtstermin-Rechner</h3>
+      <h3>Geburtstermin-Rechner</h3>
       <label className="field">
         <span className="field-label">Erster Tag der letzten Periode</span>
         <input type="date" value={lmp} max={c.today} min={addDays(c.today, -300)} onChange={(e) => setLmp(e.target.value)} />
@@ -1048,9 +1048,9 @@ function KnowledgeCard({ c }: { c: CycleData }) {
   let from = 1;
   return (
     <div className="card knowledge">
-      <h2>📚 Wissen für euch zwei</h2>
+      <h2>Wissen für euch zwei</h2>
       <details className="topic">
-        <summary>🔄 Der Zyklus kurz erklärt</summary>
+        <summary>Der Zyklus kurz erklärt</summary>
         <p className="muted small">So sieht ein Zyklus mit {L} Tagen und {P} Tagen Periode ungefähr aus:</p>
         <ul className="phase-list">
           {segments.map(([ph, n]) => {
@@ -1084,7 +1084,7 @@ function KnowledgeCard({ c }: { c: CycleData }) {
           </ul>
           {t.partner && (
             <div className="topic-partner">
-              <b>🤝 Für {names.partner}:</b>
+              <b>Für {names.partner}:</b>
               <ul className="topic-points">
                 {t.partner.map((p) => (
                   <li key={p}>{fillCycle(p, names)}</li>
@@ -1117,7 +1117,7 @@ export function Cycle() {
       {c.last && <PhaseCard c={c} />}
       <StatsCard c={c} />
       <KnowledgeCard c={c} />
-      <p className="notice warn small">⚠️ {CYCLE_DISCLAIMER}</p>
+      <p className="notice warn small">{CYCLE_DISCLAIMER}</p>
     </>
   );
 }

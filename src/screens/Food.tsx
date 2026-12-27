@@ -1,142 +1,154 @@
 import { useState } from 'react';
-import { CATEGORY_LABEL, CATEGORY_ORDER, CUISINE_LABEL, CUISINE_ORDER, MEAL_LABEL, MEAL_ORDER, RECIPES } from '../data/recipes';
-import { MealRow, RecipeCard } from '../components/food';
+import { CATEGORY_LABEL, CATEGORY_ORDER, CUISINE_LABEL, CUISINE_ORDER, MEAL_LABEL, MEAL_ORDER } from '../data/recipes';
+import { FilterGroup, FilterSheet, SearchBar } from '../components/filter';
+import { RecipeRow } from '../components/food';
+import { Icon } from '../components/icons';
 import { NoRoom } from '../components/recipeEditor';
-import { Bar, Chips, Empty, ProgressRing, Segmented, WeekStrip } from '../components/ui';
+import { Bar, Chips, Empty, Segmented, WeekStrip } from '../components/ui';
 import { filterRecipes, NO_FILTER, type RecipeFilter } from '../lib/cookbook';
 import { dailyRecipes } from '../lib/daily';
 import { todayKey } from '../lib/date';
 import { guessMeal } from '../lib/foodScan';
-import { usePeople } from '../lib/hooks';
+import { cls, usePeople } from '../lib/hooks';
 import { alive, burnedFor, mealsFor, sumMeals } from '../lib/stats';
+import { formatSteps } from '../lib/steps';
 import { allRecipes, canAddRecipe, ownRecipes } from '../lib/ownRecipes';
 import { useData } from '../lib/store';
-import { kcalLeft } from '../lib/today';
+import { kcalLeft, openMeal } from '../lib/today';
+import type { MealEntry, MealType } from '../lib/types';
 import { nav, useUI } from '../lib/ui';
 import { Shopping } from './Shopping';
 
 /** So viele Rezepte zeigt das Rezeptbuch auf einmal, der Rest kommt per „Mehr anzeigen“. */
-const PAGE = 12;
+const PAGE = 20;
 
-/** Ansicht „Heute“ unter Essen: Bilanz, Mahlzeiten und Ideen für den gewählten Tag. */
+/** Die eine Zahl unter Essen: was heute noch geht. Der Balken hat je Mahlzeit ein Stück. */
+function Calories({ date }: { date: string }) {
+  const data = useData();
+  const { me } = usePeople();
+  const [open, setOpen] = useState(false);
+  const meals = mealsFor(data, date, me.id);
+  const sum = sumMeals(meals);
+  const burned = burnedFor(data, date, me.id);
+  const { eaten, budget, left } = kcalLeft(data, date, me.id);
+  const perMeal = MEAL_ORDER.map((meal) => ({ meal, kcal: meals.filter((m) => m.meal === meal).reduce((s, m) => s + m.kcal, 0) })).filter((m) => m.kcal > 0);
+  // Grobe Ziele: 25 % Eiweiß, 50 % Kohlenhydrate, 25 % Fett
+  const nutrients = [
+    ['Eiweiß', sum.protein, (me.kcalGoal * 0.25) / 4],
+    ['Kohlenhydrate', sum.carbs, (me.kcalGoal * 0.5) / 4],
+    ['Fett', sum.fat, (me.kcalGoal * 0.25) / 9],
+  ] as const;
+
+  return (
+    <div className={cls('calories', left < 0 && 'over')}>
+      <p className="calories-left">
+        <b>{formatSteps(Math.abs(left))}</b> {left >= 0 ? 'kcal übrig' : 'kcal drüber'}
+      </p>
+      <div className="calories-bar" aria-hidden="true">
+        {perMeal.map((m) => (
+          <span key={m.meal} style={{ width: `${(m.kcal / Math.max(budget, eaten)) * 100}%` }} />
+        ))}
+      </div>
+      <div className="calories-foot">
+        <span>
+          {formatSteps(eaten)} gegessen, {formatSteps(budget)} möglich
+        </span>
+        <button className="link inline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          Nährwerte
+        </button>
+      </div>
+      {open && (
+        <>
+          <div className="nutrients">
+            {nutrients.map(([label, v, goal]) => (
+              <span key={label}>
+                <b>{Math.round(v)} g</b>
+                {label} <br />
+                von {Math.round(goal)} g
+              </span>
+            ))}
+          </div>
+          <p className="list-info">
+            Tagesziel {formatSteps(me.kcalGoal)} kcal{burned > 0 && `, dazu ${formatSteps(burned)} kcal durch Sport`}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Eine Mahlzeit als Zeile: eingetragen (öffnet die Einzelheiten) oder noch offen (öffnet das Eintragen). */
+function MealLine({ meal, date, entries }: { meal: MealType; date: string; entries: MealEntry[] }) {
+  const kcal = entries.reduce((s, m) => s + m.kcal, 0);
+  const empty = !entries.length;
+  return (
+    <li>
+      <button className="line meal-line" onClick={() => nav.open({ type: empty ? 'addMeal' : 'meal', date, meal })}>
+        <span className="line-main">
+          <span>{MEAL_LABEL[meal].label}</span>
+          <b>{empty ? 'Noch offen' : entries.map((m) => m.name).join(', ')}</b>
+        </span>
+        {empty ? (
+          <span className="line-act">
+            <Icon name="plus" />
+          </span>
+        ) : (
+          <span className="meal-kcal">{formatSteps(kcal)} kcal</span>
+        )}
+      </button>
+    </li>
+  );
+}
+
+const IDEA_FOR: Partial<Record<MealType, string>> = { fruehstueck: 'zum Frühstück', mittag: 'zum Mittagessen', abend: 'fürs Abendessen' };
+
+/** Ansicht „Heute“ unter Essen: Bilanz, Mahlzeiten und eine Idee für den gewählten Tag. */
 function FoodDay() {
   const data = useData();
   const { me, partner } = usePeople();
   const { foodDate: date } = useUI();
+  const today = todayKey();
   const meals = mealsFor(data, date, me.id);
-  const eaten = sumMeals(meals);
-  const burned = burnedFor(data, date, me.id);
-  const { budget, left } = kcalLeft(data, date, me.id);
-  const partnerEaten = kcalLeft(data, date, partner.id).eaten;
-  const suggestions = dailyRecipes(date);
-
-  // Grobe Makro-Ziele: 25 % Eiweiß, 50 % Kohlenhydrate, 25 % Fett
-  const macroGoal = { protein: (me.kcalGoal * 0.25) / 4, carbs: (me.kcalGoal * 0.5) / 4, fat: (me.kcalGoal * 0.25) / 9 };
+  const theirs = kcalLeft(data, date, partner.id).eaten;
+  const ideaMeal = date >= today ? openMeal(meals, date === today ? guessMeal() : undefined) : undefined;
+  const idea = ideaMeal && dailyRecipes(date)[ideaMeal];
 
   return (
     <>
-      <div className="hero hero-ich">
-        <div className="kcal-hero">
-          <ProgressRing value={eaten.kcal} max={budget} size={118} stroke={12} className="on-hero">
-            <b>{Math.abs(left)}</b>
-            <span>{left >= 0 ? 'kcal übrig' : 'kcal drüber'}</span>
-          </ProgressRing>
-          <div className="kcal-facts">
-            <div>
-              🍽️ <b>{eaten.kcal}</b> gegessen
-            </div>
-            <div>
-              🔥 <b>{burned}</b> durch Sport
-            </div>
-            <div>
-              🎯 <b>{me.kcalGoal}</b> Tagesziel
-            </div>
-          </div>
-        </div>
-        <div className="macros">
-          {(
-            [
-              ['Eiweiß', eaten.protein, macroGoal.protein],
-              ['Kohlenh.', eaten.carbs, macroGoal.carbs],
-              ['Fett', eaten.fat, macroGoal.fat],
-            ] as const
-          ).map(([label, v, goal]) => (
-            <div key={label} className="macro">
-              <span>
-                {label}
-                <span>
-                  <b>{Math.round(v)}</b> / {Math.round(goal)} g
-                </span>
-              </span>
-              <Bar value={v} max={goal} className="on-hero" />
-            </div>
-          ))}
-        </div>
-      </div>
-
       <WeekStrip value={date} onChange={nav.setFoodDate} marks={(k) => mealsFor(data, k, me.id).length} />
-      {date !== todayKey() && (
-        <button className="link center-link" onClick={() => nav.setFoodDate(todayKey())}>
-          ↩︎ Zurück zu heute
+      {date !== today && (
+        <button className="link center-link" onClick={() => nav.setFoodDate(today)}>
+          Zurück zu heute
+        </button>
+      )}
+      <Calories date={date} />
+
+      <ul className="lines">
+        {MEAL_ORDER.map((meal) => (
+          <MealLine key={meal} meal={meal} date={date} entries={meals.filter((m) => m.meal === meal)} />
+        ))}
+      </ul>
+
+      {idea && (
+        <button className="food-idea" onClick={() => nav.open({ type: 'recipe', id: idea.id, date })}>
+          <span className="food-idea-text">
+            <span>Idee {IDEA_FOR[ideaMeal]}</span>
+            <b>{idea.name}</b>
+            <span>{idea.minutes} Minuten</span>
+            <span className="btn dark small">Rezept ansehen</span>
+          </span>
+          <span className="food-idea-pic" aria-hidden="true">
+            {idea.emoji}
+          </span>
         </button>
       )}
 
-      <button className="scan-cta" onClick={() => nav.open({ type: 'foodScan', date, meal: guessMeal() })}>
-        <span className="scan-cta-icon">📸</span>
-        <span className="scan-cta-text">
-          <b>Essen fotografieren</b>
-          <span>Die KI erkennt dein Gericht und rechnet die Kalorien aus.</span>
+      <div className="versus-bars">
+        <span className="versus-name">{partner.name}</span>
+        <Bar value={theirs} max={partner.kcalGoal} className="du" />
+        <span>
+          {formatSteps(theirs)} von {formatSteps(partner.kcalGoal)}
         </span>
-        <span className="scan-cta-go">›</span>
-      </button>
-
-      {MEAL_ORDER.map((meal) => {
-        const entries = meals.filter((m) => m.meal === meal);
-        const kcal = entries.reduce((s, m) => s + m.kcal, 0);
-        return (
-          <div key={meal} className="card meal-card">
-            <div className="card-head">
-              <h3>
-                {MEAL_LABEL[meal].emoji} {MEAL_LABEL[meal].label}
-              </h3>
-              {kcal > 0 && <span className="muted">{kcal} kcal</span>}
-            </div>
-            {entries.map((m) => (
-              <MealRow key={m.id} entry={m} />
-            ))}
-            <div className="meal-actions">
-              <button className="add-line" onClick={() => nav.open({ type: 'addMeal', date, meal })}>
-                + Hinzufügen
-              </button>
-              {!entries.length && (
-                <button className="suggest-line" onClick={() => nav.open({ type: 'recipe', id: suggestions[meal].id, date })}>
-                  Idee: {suggestions[meal].emoji} {suggestions[meal].name}
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })}
-
-      <div className="partner-line">
-        <span className="avatar">{partner.emoji}</span>
-        <span className="grow">
-          {partner.name}: <b>{partnerEaten}</b> / {partner.kcalGoal} kcal
-        </span>
-        <Bar value={partnerEaten} max={partner.kcalGoal} className="du" />
-      </div>
-
-      <div className="section-title">
-        <span className="section-emoji">✨</span>
-        <div>
-          <h2>Gerichte des Tages</h2>
-          <p className="muted">Einfach, gesund und lecker – jeden Tag neu</p>
-        </div>
-      </div>
-      <div className="h-scroll">
-        {MEAL_ORDER.map((m) => (
-          <RecipeCard key={m} recipe={suggestions[m]} date={date} wide />
-        ))}
       </div>
     </>
   );
@@ -149,6 +161,7 @@ function Cookbook() {
   const { foodDate: date } = useUI();
   const [filter, setFilterState] = useState<RecipeFilter>(NO_FILTER);
   const [limit, setLimit] = useState(PAGE);
+  const [filterOpen, setFilterOpen] = useState(false);
   const setFilter = (changes: Partial<RecipeFilter>) => {
     setFilterState({ ...filter, ...changes });
     setLimit(PAGE);
@@ -158,90 +171,114 @@ function Cookbook() {
   const ownCount = ownRecipes(data).length;
   const roomLeft = canAddRecipe(data);
   const list = filterRecipes(recipes, filter, me.favorites);
-  const filtered = filter.meal !== 'alle' || filter.category !== 'alle' || filter.focus !== 'alle' || filter.cuisine !== 'alle' || filter.query.trim() !== '';
-
-  const addRecipe = () => nav.open({ type: 'recipeEdit', date });
+  const active = [filter.category, filter.focus, filter.cuisine].filter((f) => f !== 'alle').length;
+  const filtered = active > 0 || filter.meal !== 'alle' || filter.query.trim() !== '';
+  const today = Object.values(dailyRecipes(date));
+  const found = `${list.length} ${list.length === 1 ? 'Rezept' : 'Rezepte'}`;
 
   return (
     <>
-      <p className="intro">{ownCount ? `${RECIPES.length} Gerichte von Arta, ${ownCount} von euch` : `${RECIPES.length} einfache, gesunde Gerichte aus aller Welt`}</p>
-      <button className="btn soft block" onClick={addRecipe} disabled={!roomLeft}>
-        + Eigenes Rezept hinzufügen
-      </button>
-      {!roomLeft && <NoRoom />}
-      <input
-        className="search cookbook-search"
-        type="search"
-        placeholder="Gericht, Zutat oder Küche suchen …"
-        value={filter.query}
-        onChange={(e) => setFilter({ query: e.target.value })}
+      <SearchBar value={filter.query} onChange={(query) => setFilter({ query })} placeholder={`${recipes.length} Rezepte durchsuchen`} active={active} onFilter={() => setFilterOpen(true)} />
+      <Chips
+        value={filter.meal}
+        onChange={(meal) => setFilter({ meal })}
+        options={[
+          ['alle', 'Alle'],
+          ['unsere', ownCount ? `Unsere ${ownCount}` : 'Unsere'],
+          ['favoriten', 'Favoriten'],
+          ['fruehstueck', 'Frühstück'],
+          ['mittag', 'Mittag'],
+          ['abend', 'Abend'],
+          ['snack', 'Snacks & Süßes'],
+        ]}
       />
-      <div className="cookbook-filters">
-        <Chips
-          value={filter.meal}
-          onChange={(meal) => setFilter({ meal })}
-          options={[
-            ['alle', 'Alle'],
-            ['unsere', ownCount ? `💑 Unsere (${ownCount})` : '💑 Unsere'],
-            ['favoriten', '❤️ Favoriten'],
-            ['fruehstueck', 'Frühstück'],
-            ['mittag', 'Mittag'],
-            ['abend', 'Abend'],
-            ['snack', 'Snacks & Süßes'],
-          ]}
-        />
-        <Chips value={filter.category} onChange={(category) => setFilter({ category })} options={[['alle', 'Alle Arten'], ...CATEGORY_ORDER.map((c) => [c, CATEGORY_LABEL[c]] as [typeof c, string])]} />
-        <Chips
-          value={filter.focus}
-          onChange={(focus) => setFilter({ focus })}
-          options={[
-            ['alle', 'Jede Ernährung'],
-            ['high-protein', '💪 Proteinreich'],
-            ['vegetarisch', '🌱 Veggie'],
-            ['vegan', '🌿 Vegan'],
-            ['low-carb', '🥬 Low Carb'],
-            ['schnell', '⚡ Schnell'],
-            ['meal-prep', '📦 Meal-Prep'],
-            ['guenstig', '💶 Günstig'],
-            ['date-night', '🕯️ Date-Night'],
-            ['fisch', '🐟 Mit Fisch'],
-            ['fleisch', '🍗 Mit Fleisch'],
-          ]}
-        />
-        <Chips value={filter.cuisine} onChange={(cuisine) => setFilter({ cuisine })} options={[['alle', 'Alle Küchen'], ...CUISINE_ORDER.map((c) => [c, CUISINE_LABEL[c]] as [typeof c, string])]} />
-      </div>
-      {filtered && (
-        <p className="cookbook-count muted">
-          {list.length} von {recipes.length} Rezepten ·{' '}
-          <button className="link inline" onClick={() => setFilter(NO_FILTER)}>
-            Filter zurücksetzen
-          </button>
-        </p>
+
+      {!filtered && (
+        <div className="list-section">
+          <div className="list-head">
+            <h2>Gerichte des Tages</h2>
+          </div>
+          <ul className="lines">
+            {today.map((r) => (
+              <RecipeRow key={r.id} recipe={r} date={date} />
+            ))}
+          </ul>
+        </div>
       )}
-      <div className="recipe-grid">
-        {list.slice(0, limit).map((r) => (
-          <RecipeCard key={r.id} recipe={r} date={date} />
-        ))}
+
+      <div className="list-section">
+        <div className="list-head">
+          {filtered ? (
+            <span className="list-info">
+              {found}
+              {' · '}
+              <button className="link inline" onClick={() => setFilter(NO_FILTER)}>
+                Zurücksetzen
+              </button>
+            </span>
+          ) : (
+            <h2>Alle Rezepte</h2>
+          )}
+          <button className="list-more" onClick={() => nav.open({ type: 'recipeEdit', date })} disabled={!roomLeft}>
+            Eigenes schreiben
+          </button>
+        </div>
+        {!roomLeft && <NoRoom />}
+        <ul className="lines">
+          {list.slice(0, limit).map((r) => (
+            <RecipeRow key={r.id} recipe={r} date={date} />
+          ))}
+        </ul>
+        {!list.length &&
+          (filter.meal === 'unsere' && !ownCount ? (
+            <Empty emoji="👩‍🍳" title="Noch keine eigenen Rezepte">
+              Omas Suppe, euer Sonntagsfrühstück: Schreibt eure Lieblingsgerichte auf, dann stehen sie hier bei euch beiden.
+            </Empty>
+          ) : filter.meal === 'favoriten' && !me.favorites.length ? (
+            <Empty emoji="🤍" title="Noch keine Favoriten">
+              Tippe in einem Rezept auf das Herz, um es hier zu sammeln.
+            </Empty>
+          ) : (
+            <Empty emoji="🥄" title="Nichts gefunden">
+              Für diese Kombination gibt’s noch kein Rezept – probier einen anderen Filter.
+            </Empty>
+          ))}
       </div>
       {list.length > limit && (
-        <button className="btn soft block more-recipes" onClick={() => setLimit(limit + PAGE * 2)}>
+        <button className="btn soft block" onClick={() => setLimit(limit + PAGE * 2)}>
           Mehr anzeigen ({list.length - limit} weitere)
         </button>
       )}
-      {!list.length &&
-        (filter.meal === 'unsere' && !ownCount ? (
-          <Empty emoji="👩‍🍳" title="Noch keine eigenen Rezepte">
-            Omas Suppe, euer Sonntagsfrühstück: Schreibt eure Lieblingsgerichte auf, dann stehen sie hier bei euch beiden.
-          </Empty>
-        ) : filter.meal === 'favoriten' && !me.favorites.length ? (
-          <Empty emoji="🤍" title="Noch keine Favoriten">
-            Tippe in einem Rezept auf das Herz, um es hier zu sammeln.
-          </Empty>
-        ) : (
-          <Empty emoji="🥄" title="Nichts gefunden">
-            Für diese Kombination gibt’s noch kein Rezept – probier einen anderen Filter.
-          </Empty>
-        ))}
+
+      {filterOpen && (
+        <FilterSheet result={`${found} zeigen`} onReset={filtered ? () => setFilter(NO_FILTER) : undefined} onClose={() => setFilterOpen(false)}>
+          <FilterGroup title="Ernährung">
+            <Chips
+              value={filter.focus}
+              onChange={(focus) => setFilter({ focus })}
+              options={[
+                ['alle', 'Alles'],
+                ['high-protein', 'Proteinreich'],
+                ['vegetarisch', 'Veggie'],
+                ['vegan', 'Vegan'],
+                ['low-carb', 'Low Carb'],
+                ['schnell', 'Schnell'],
+                ['meal-prep', 'Meal-Prep'],
+                ['guenstig', 'Günstig'],
+                ['date-night', 'Date-Night'],
+                ['fisch', 'Mit Fisch'],
+                ['fleisch', 'Mit Fleisch'],
+              ]}
+            />
+          </FilterGroup>
+          <FilterGroup title="Art">
+            <Chips value={filter.category} onChange={(category) => setFilter({ category })} options={[['alle', 'Alle'], ...CATEGORY_ORDER.map((c) => [c, CATEGORY_LABEL[c]] as [typeof c, string])]} />
+          </FilterGroup>
+          <FilterGroup title="Küche">
+            <Chips value={filter.cuisine} onChange={(cuisine) => setFilter({ cuisine })} options={[['alle', 'Alle'], ...CUISINE_ORDER.map((c) => [c, CUISINE_LABEL[c]] as [typeof c, string])]} />
+          </FilterGroup>
+        </FilterSheet>
+      )}
     </>
   );
 }

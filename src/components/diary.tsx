@@ -103,7 +103,7 @@ function DiaryCard({ entry, fresh, back }: { entry: DiaryEntry; fresh?: boolean;
               💬 {replies} {replies === 1 ? 'Antwort' : 'Antworten'}
             </span>
           )}
-          {hard && <span className="diary-pill">{resolved ? '🤝 geklärt' : '🕊️ noch offen'}</span>}
+          {hard && <span className="diary-pill">{resolved ? 'geklärt' : 'noch offen'}</span>}
         </span>
       )}
     </button>
@@ -145,7 +145,7 @@ export function DiaryMonthSheet({ date, onClose }: { date?: string; onClose: () 
   };
 
   return (
-    <Sheet title="📖 Euer Monat" onClose={onClose}>
+    <Sheet title="Euer Monat" onClose={onClose}>
       <div className="card diary-month">
         <div className="cal-head">
           <button className="icon-btn" onClick={() => go(-1)} aria-label="Voriger Monat">
@@ -233,7 +233,7 @@ export function DiaryEntrySheet({ id, back, onClose }: { id: string; back?: stri
 
   if (!entry || entry.deleted) {
     return (
-      <Sheet title="📖 Tagebuch" onClose={close}>
+      <Sheet title="Tagebuch" onClose={close}>
         <Empty emoji="🗑️" title="Diesen Eintrag gibt es nicht mehr" />
       </Sheet>
     );
@@ -252,7 +252,7 @@ export function DiaryEntrySheet({ id, back, onClose }: { id: string; back?: stri
   };
 
   return (
-    <Sheet title={mine ? '📖 Dein Eintrag' : `📖 Eintrag von ${author.name}`} onClose={close}>
+    <Sheet title={mine ? 'Dein Eintrag' : `Eintrag von ${author.name}`} onClose={close}>
       <div className="diary-view">
         <article className={cls('diary-full', DIARY_KINDS[entry.kind].color)}>
           <div className="diary-card-head">
@@ -279,7 +279,7 @@ export function DiaryEntrySheet({ id, back, onClose }: { id: string; back?: stri
           )}
           {entry.help && (
             <div className="diary-help">
-              <b className="diary-ink">💭 Das würde {mine ? 'mir' : author.name} helfen</b>
+              <b className="diary-ink">Das würde {mine ? 'mir' : author.name} helfen</b>
               <p>{entry.help}</p>
             </div>
           )}
@@ -295,7 +295,7 @@ export function DiaryEntrySheet({ id, back, onClose }: { id: string; back?: stri
               if (!heart) heartBurst(e);
             }}
           >
-            {heart ? '❤️ Herz dagelassen' : '🤍 Herz dalassen'}
+            {heart ? 'Herz dagelassen' : 'Herz dalassen'}
           </button>
         )}
 
@@ -337,7 +337,7 @@ export function DiaryEntrySheet({ id, back, onClose }: { id: string; back?: stri
           (resolved ? (
             <div className="notice ok diary-resolved">
               <p>
-                🤝 Geklärt · {formatDateTime(resolved.at)}
+                Geklärt · {formatDateTime(resolved.at)}
               </p>
               <button className="link" onClick={() => actions.setDiaryResolved(id, false)}>
                 Doch noch offen
@@ -352,7 +352,7 @@ export function DiaryEntrySheet({ id, back, onClose }: { id: string; back?: stri
                 showLove({ emoji: '🤝', title: 'Schön, dass ihr geredet habt', text: 'Der Eintrag ist als geklärt markiert.', tone: 'love' });
               }}
             >
-              🤝 Das haben wir geklärt
+              Das haben wir geklärt
             </button>
           ))}
 
@@ -360,10 +360,10 @@ export function DiaryEntrySheet({ id, back, onClose }: { id: string; back?: stri
         {mine && !confirm && (
           <div className="btn-row diary-own">
             <button className="btn soft" onClick={() => nav.open({ type: 'diaryEdit', id, back })}>
-              ✏️ Bearbeiten
+              Bearbeiten
             </button>
             <button className="btn danger-ghost" onClick={() => setConfirm(true)}>
-              🗑️ Löschen
+              Löschen
             </button>
           </div>
         )}
@@ -523,11 +523,11 @@ export function DiaryEditSheet({ id, kind: startKind, date: startDate, back, onC
 
   return (
     <Sheet
-      title={id ? '📖 Eintrag bearbeiten' : '📖 Neuer Eintrag'}
+      title={id ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}
       onClose={close}
       footer={
         <button className="btn primary block" onClick={() => void save()} disabled={!ready || busy}>
-          {busy ? '⏳ Einen Moment …' : id ? 'Speichern' : 'Ins Tagebuch schreiben'}
+          {busy ? 'Einen Moment …' : id ? 'Speichern' : 'Ins Tagebuch schreiben'}
         </button>
       }
     >
@@ -540,7 +540,7 @@ export function DiaryEditSheet({ id, kind: startKind, date: startDate, back, onC
       </div>
       {restored && (
         <p className="hint">
-          ✍️ Hier geht es weiter, wo du aufgehört hast.{' '}
+          Hier geht es weiter, wo du aufgehört hast.{' '}
           <button className="link inline" onClick={discard}>
             Verwerfen
           </button>
@@ -581,17 +581,17 @@ export function DiaryEditSheet({ id, kind: startKind, date: startDate, back, onC
         </div>
         {kind === 'schwierig' && (
           <label className="field">
-            <span className="field-label">💭 Was würde dir helfen? (freiwillig)</span>
+            <span className="field-label">Was würde dir helfen? (freiwillig)</span>
             <textarea className="diary-help-input" value={help} onChange={(e) => change({ help: e.target.value })} rows={2} maxLength={MAX_DIARY_HELP} placeholder="z. B. ein Abend nur für uns" />
           </label>
         )}
         <div className="field-row">
           <label className="field">
-            <span className="field-label">📅 Wann war das?</span>
+            <span className="field-label">Wann war das?</span>
             <input type="date" value={date} max={today} onChange={(e) => e.target.value && change({ date: e.target.value })} />
           </label>
           <div className="field">
-            <span className="field-label">📸 Foto (freiwillig)</span>
+            <span className="field-label">Foto (freiwillig)</span>
             {photo.type === 'none' ? (
               <button className="btn soft diary-photo-btn" onClick={() => fileRef.current?.click()} disabled={busy}>
                 Auswählen
@@ -621,7 +621,7 @@ export function DiaryEditSheet({ id, kind: startKind, date: startDate, back, onC
         />
       </div>
       {error && <p className="notice warn small">{error}</p>}
-      <p className="hint">💞 {live ? `${partner.name} sieht den Eintrag sofort und kann antworten.` : `${partner.name} sieht den Eintrag nach dem nächsten Paar-Sync und kann antworten.`}</p>
+      <p className="hint">{live ? `${partner.name} sieht den Eintrag sofort und kann antworten.` : `${partner.name} sieht den Eintrag nach dem nächsten Paar-Sync und kann antworten.`}</p>
     </Sheet>
   );
 }

@@ -34,7 +34,7 @@ function WeekCard({ today }: { today: string }) {
   );
 }
 
-/** Reiter „Tagebuch“ unter Wir: heute eintragen, die Woche auf einen Blick und alle Einträge. */
+/** Tagebuch unter „Wir“: heute eintragen, die Woche auf einen Blick und alle Einträge. */
 export function Diary() {
   const data = useData();
   const device = useDevice();
@@ -58,7 +58,7 @@ export function Diary() {
   return (
     <>
       <div className="card">
-        <h2>📖 Was habt ihr heute erlebt?</h2>
+        <h2>Was habt ihr heute erlebt?</h2>
         <DiaryKindButtons />
       </div>
       <WeekCard today={today} />
@@ -78,7 +78,7 @@ export function Diary() {
         </div>
       )}
       <p className="hint center">
-        {live ? `⚡ Ihr seid live verbunden – ${partner.name} sieht jeden Eintrag sofort.` : `Eure Einträge kommen beim nächsten Paar-Sync auch bei ${partner.name} an.`}
+        {live ? `Ihr seid live verbunden – ${partner.name} sieht jeden Eintrag sofort.` : `Eure Einträge kommen beim nächsten Paar-Sync auch bei ${partner.name} an.`}
       </p>
     </>
   );

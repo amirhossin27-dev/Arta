@@ -34,18 +34,18 @@ function LiveCard() {
   if (!room) {
     return (
       <div className="inset live-card">
-        <h3>⚡ Live-Sync</h3>
+        <h3>Live-Sync</h3>
         <p>
           Einmal verbinden, danach landet alles <b>sofort</b> auf dem anderen Handy – ohne Links hin und her. Schick {partner.name} dafür unten einmal den Link.
         </p>
-        <p className="muted small">🔒 Ende-zu-Ende-verschlüsselt: Nur eure Handys können die Daten lesen.</p>
+        <p className="muted small">Ende-zu-Ende-verschlüsselt: Nur eure Handys können die Daten lesen.</p>
       </div>
     );
   }
   const line = liveLine(live, partner.name, !!room.linkedAt);
   return (
     <div className="inset live-card">
-      <h3>⚡ Live-Sync</h3>
+      <h3>Live-Sync</h3>
       <p className="live-line">
         <span className={cls('live-dot', line.tone)} aria-hidden="true" />
         <span>{line.text}</span>
@@ -56,7 +56,7 @@ function LiveCard() {
           {live.pending ? ' · deine Änderungen werden gerade übertragen …' : ''}
         </p>
       )}
-      <p className="muted small">🔒 Ende-zu-Ende-verschlüsselt: Nur eure Handys können die Daten lesen.</p>
+      <p className="muted small">Ende-zu-Ende-verschlüsselt: Nur eure Handys können die Daten lesen.</p>
       {confirmLeave ? (
         <div className="notice warn">
           <p>Live-Sync auf diesem Handy beenden? Deine Daten bleiben hier, werden aber nicht mehr automatisch mit {partner.name} abgeglichen.</p>
@@ -169,7 +169,7 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
   };
 
   return (
-    <Sheet title="🔄 Paar-Sync" onClose={onClose}>
+    <Sheet title="Paar-Sync" onClose={onClose}>
       {liveOffer ? (
         <LiveCard />
       ) : (
@@ -190,17 +190,17 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
       )}
 
       <div className="inset">
-        <h3>{connected ? '📤 Stand zusätzlich per Link senden' : liveOffer ? `📤 ${partner.name} verbinden` : `📤 Meinen Stand an ${partner.name} senden`}</h3>
+        <h3>{connected ? 'Stand zusätzlich per Link senden' : liveOffer ? `${partner.name} verbinden` : `Meinen Stand an ${partner.name} senden`}</h3>
         {connected && <p className="muted small">Braucht ihr nur, falls der Live-Sync mal hakt – oder für ein neues Handy.</p>}
         <button className="btn primary block" onClick={sendShare}>
-          Link senden 💞
+          Link senden
         </button>
         <div className="btn-row">
           <button className="btn soft" onClick={whatsapp}>
-            📱 WhatsApp
+            WhatsApp
           </button>
           <button className="btn soft" onClick={copy}>
-            📋 Kopieren
+            Kopieren
           </button>
         </div>
         {status && <p className="hint">{status}</p>}
@@ -208,7 +208,7 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
       </div>
 
       <div className="inset">
-        <h3>📥 Stand von {partner.name} übernehmen</h3>
+        <h3>Stand von {partner.name} übernehmen</h3>
         <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={3} placeholder="Link oder ganze Nachricht hier einfügen …" />
         <button className="btn soft block" onClick={() => apply()} disabled={!input.trim() || busy}>
           {busy ? 'Übernehme …' : 'Übernehmen'}
@@ -236,7 +236,7 @@ export function SyncSheet({ code, onClose }: { code?: string; onClose: () => voi
         Letzter Sync auf diesem Handy: {device.lastSyncAt ? formatDateTime(device.lastSyncAt) : 'noch nie'}. Du bist hier {me.emoji} {me.name}.
       </p>
       <p className="hint">
-        📱 iPhone-Tipp: Ist Arta auf dem Home-Bildschirm installiert, öffnen Links sich in Safari statt in der App. Dann einfach die ganze Nachricht kopieren und hier einfügen.
+        iPhone-Tipp: Ist Arta auf dem Home-Bildschirm installiert, öffnen Links sich in Safari statt in der App. Dann einfach die ganze Nachricht kopieren und hier einfügen.
       </p>
     </Sheet>
   );
@@ -255,7 +255,7 @@ export function CheerSheet({ onClose }: { onClose: () => void }) {
     onClose();
   };
   return (
-    <Sheet title={`📣 ${partner.name} anfeuern`} onClose={onClose}>
+    <Sheet title={`${partner.name} anfeuern`} onClose={onClose}>
       <p className="lead">Ein kleiner Motivationsschub – {partner.name} sieht ihn als Einblendung in der App.</p>
       <div className="cheer-grid">
         {CHEERS.map((c) => (
@@ -397,7 +397,7 @@ function PersonSettings({ person }: { person: Person }) {
         <NumberField label="kcal-Ziel / Tag" value={person.kcalGoal} min={800} max={6000} onCommit={(kcalGoal) => actions.updatePerson(person.id, { kcalGoal: Math.round(kcalGoal) })} />
       </div>
       <button className="link" onClick={() => setHelper((h) => !h)}>
-        {helper ? 'Rechner schließen' : '🧮 kcal-Ziel berechnen'}
+        {helper ? 'Rechner schließen' : 'kcal-Ziel berechnen'}
       </button>
       {helper && <KcalHelper person={person} onDone={() => setHelper(false)} />}
     </div>
@@ -417,7 +417,7 @@ function PartnerProfile({ person }: { person: Person }) {
           </p>
         </div>
       </div>
-      <p className="hint">🔒 Name, Symbol und Ziele ändert {person.name} selbst auf dem eigenen Handy.</p>
+      <p className="hint">Name, Symbol und Ziele ändert {person.name} selbst auf dem eigenen Handy.</p>
     </div>
   );
 }
@@ -457,13 +457,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Sheet title="⚙️ Einstellungen" onClose={onClose}>
-      <h3>🙋 Mein Profil</h3>
+    <Sheet title="Einstellungen" onClose={onClose}>
+      <h3>Mein Profil</h3>
       <PersonSettings person={me} />
-      <h3>💞 {partner.name}</h3>
+      <h3>{partner.name}</h3>
       <PartnerProfile person={partner} />
 
-      <h3>📅 Unser Paar</h3>
+      <h3>Unser Paar</h3>
       <div className="inset">
         <label className="field">
           <span className="field-label">Zusammen seit</span>
@@ -471,25 +471,25 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </label>
       </div>
 
-      <h3>🎯 Wochenziel & Paar-Serie</h3>
+      <h3>Wochenziel & Paar-Serie</h3>
       <div className="inset">
         <span className="field-label">Gemeinsames Wochenziel</span>
         <WeekGoalPicker />
         <p className="muted small">
-          🔥 Die <b>Paar-Serie</b> müsst ihr nicht einstellen: Sie zählt von selbst die Tage in Folge, an denen ihr beide aktiv wart.
+          Die <b>Paar-Serie</b> müsst ihr nicht einstellen: Sie zählt von selbst die Tage in Folge, an denen ihr beide aktiv wart.
         </p>
         <div className="btn-row">
           <button className="btn soft small" onClick={() => go('weekGoal')}>
-            🎯 Wochenziel im Detail
+            Wochenziel im Detail
           </button>
           <button className="btn soft small" onClick={() => go('streak')}>
-            🔥 Paar-Serie im Detail
+            Paar-Serie im Detail
           </button>
         </div>
         <p className="hint">Tipp: Beides steht auch oben unter „Sport“, antippen genügt.</p>
       </div>
 
-      <h3>💗 Liebes-Einblendungen</h3>
+      <h3>Liebes-Einblendungen</h3>
       <div className="inset">
         <p className="muted small">Wie oft sollen kleine Liebesgrüße zwischendurch auftauchen?</p>
         <Segmented
@@ -505,27 +505,23 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         />
       </div>
 
-      <h3>💘 Amor mit euren Fotos</h3>
+      <h3>Amor mit euren Fotos</h3>
       <div className="inset">
         <p className="muted small">Unter „Heute“ und „Wir“ fliegt ab und zu ein kleiner Amor vorbei. Tippst du ihn an, schießt er seinen Pfeil in ein Herz und zeigt dir eins eurer Fotos. Wie oft soll er kommen?</p>
         <PhotoFreqPicker />
         <p className="hint">{CUPID_FREQ_HINT}</p>
         <button
           className="btn soft block"
-          onClick={() => {
-            onClose();
-            nav.setLoveView('wir');
-            nav.setTab('liebe');
-          }}
+          onClick={() => nav.open({ type: 'album' })}
         >
-          🖼️ Zum Fotoalbum (unter Wir)
+          Zum Fotoalbum
         </button>
       </div>
 
-      <h3>🔔 Mitteilungen</h3>
+      <h3>Mitteilungen</h3>
       <NotifySettings />
 
-      <h3>📅 Termine & iPhone-Kalender</h3>
+      <h3>Termine & iPhone-Kalender</h3>
       <div className="inset">
         <p className="muted small">Gemeinsame Termine tragt ihr über den Plus-Knopf ein, die ganze Liste steht unter „Wir“. Hier holst du sie dir auch in den Kalender deines iPhones.</p>
         <div className="btn-row">
@@ -536,7 +532,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               nav.open({ type: 'events' });
             }}
           >
-            📅 Termine
+            Termine
           </button>
           <button
             className="btn soft"
@@ -545,12 +541,12 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               nav.open({ type: 'calendar' });
             }}
           >
-            📲 iPhone-Kalender
+            iPhone-Kalender
           </button>
         </div>
       </div>
 
-      <h3>📱 Dieses Handy</h3>
+      <h3>Dieses Handy</h3>
       <div className="inset">
         <p className="muted small">
           Dieses Handy gehört <b>{me.emoji} {me.name}</b>. Jeder steuert nur sich selbst – {partner.name} nutzt Arta auf dem eigenen Handy, der Paar-Sync bringt euch zusammen.
@@ -562,11 +558,11 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             nav.open({ type: 'sync' });
           }}
         >
-          🔄 Paar-Sync öffnen
+          Paar-Sync öffnen
         </button>
       </div>
 
-      <h3>💾 Daten</h3>
+      <h3>Daten</h3>
       <div className="inset">
         <p className="muted small">
           {device.live
@@ -579,7 +575,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             ⬇️ Backup sichern
           </button>
           <button className="btn soft" onClick={() => fileRef.current?.click()}>
-            ⬆️ Backup laden
+            Backup laden
           </button>
         </div>
         <input

@@ -88,7 +88,7 @@ export function FoodList({
         ))
       )}
 
-      {!results.length && <p className="hint center">Nichts gefunden. Trag es unter ✏️ Eigenes ein oder mach ein 📸 Foto.</p>}
+      {!results.length && <p className="hint center">Nichts gefunden. Trag es unter „Eigenes“ ein oder mach ein Foto.</p>}
     </>
   );
 }
@@ -149,7 +149,7 @@ export function Plate({ plate, onChange, onLog }: { plate: PlateItem[]; onChange
     <div className="plate">
       <button className="plate-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="plate-head-line">
-          <b>🍽️ Dein Teller ({plate.length})</b>
+          <b>Dein Teller ({plate.length})</b>
           <span className="plate-toggle">{open ? 'Zuklappen ▾' : 'Mengen ändern ▴'}</span>
         </span>
         <span className="muted plate-summary">

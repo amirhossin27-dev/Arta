@@ -13,6 +13,8 @@ export type SheetState =
   /** Eigenes Rezept ändern (`id`), aus einem mitgelieferten machen (`from`) oder neu anlegen. */
   | { type: 'recipeEdit'; id?: string; from?: string; date?: string }
   | { type: 'addMeal'; date: string; meal: MealType }
+  /** Was zu einer Mahlzeit schon eingetragen ist. */
+  | { type: 'meal'; date: string; meal: MealType }
   | { type: 'foodScan'; date: string; meal: MealType }
   | { type: 'sync'; code?: string }
   | { type: 'settings' }
@@ -31,7 +33,13 @@ export type SheetState =
   | { type: 'event'; id?: string; date?: string; back?: boolean }
   | { type: 'calendar'; back?: boolean }
   | { type: 'gesund'; view?: 'routinen' | 'tipps' }
-  | { type: 'photo'; id: string }
+  /** Foto ansehen; `back`: danach wieder ins Album. */
+  | { type: 'photo'; id: string; back?: boolean }
+  /** Unter „Wir“: Album, Botschaften, Gutscheine und Date-Ideen. */
+  | { type: 'album' }
+  | { type: 'notes' }
+  | { type: 'coupons' }
+  | { type: 'dateIdea' }
   | { type: 'memos' }
   /** Notiz öffnen (`id`) oder neu anlegen (aus `template`); `back`: danach wieder zur Notizliste. */
   | { type: 'memo'; id?: string; template?: string; back?: boolean }
@@ -82,6 +90,11 @@ export const nav = {
     set({ tab });
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   },
+  /** Antippen in der Leiste: „Wir“ beginnt immer auf der Übersicht, nicht im Tagebuch oder Zyklus vom letzten Mal. */
+  goTab(tab: Tab) {
+    if (tab === 'liebe') set({ loveView: 'wir' });
+    nav.setTab(tab);
+  },
   /**
    * Ein neuer Tag hat begonnen (auf dem Handy bleibt Arta oft über Nacht offen): Wer bei Sport
    * oder Essen auf „heute“ stand, steht danach wieder auf heute. Ein bewusst gewählter Tag bleibt.
@@ -112,6 +125,7 @@ export const nav = {
   },
   setLoveView(loveView: LoveView) {
     set({ loveView });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   },
   /** Direkt zu einer Ansicht unter „Essen“ springen, z. B. zur Einkaufsliste. */
   openFood(foodView: FoodView) {

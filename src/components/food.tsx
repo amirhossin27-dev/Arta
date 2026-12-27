@@ -9,9 +9,11 @@ import { amountText } from '../lib/ingredientCatalog';
 import { formatQty, ingredientInfo, recipeNutrition } from '../lib/nutrition';
 import { allRecipes, canAddRecipe, findRecipe, MAX_PORTIONS, missingText, uncounted } from '../lib/ownRecipes';
 import { recipeToShopping } from '../lib/shopping';
+import { mealsFor } from '../lib/stats';
 import { actions, useData, type Who } from '../lib/store';
 import type { MealEntry, MealType } from '../lib/types';
 import { nav } from '../lib/ui';
+import { Icon } from './icons';
 import { FoodList, Plate, type PlateItem } from './foodPicker';
 import { FoodScan } from './foodScan';
 import { DeleteRecipe, NoRoom, RecipeGone } from './recipeEditor';
@@ -20,56 +22,72 @@ import { Segmented, Sheet, Stepper } from './ui';
 /** Ein eigenes Rezept darf auch ganz ohne Kalorienangabe sein. */
 const kcalText = (recipe: Recipe, kcal: number) => (recipe.own && !kcal ? 'ohne kcal' : `${kcal} kcal`);
 
-export function RecipeCard({ recipe, date, wide }: { recipe: Recipe; date?: string; wide?: boolean }) {
-  const n = recipeNutrition(recipe);
+/** Ein Rezept als Zeile: Bild, Name, Dauer und Kalorien. */
+export function RecipeRow({ recipe, date }: { recipe: Recipe; date?: string }) {
   const { me } = usePeople();
   const { persons } = useData();
-  const fav = me.favorites.includes(recipe.id);
   const author = recipe.own && persons[recipe.own.createdBy];
+  const info = [`${recipe.minutes} Min`, kcalText(recipe, recipeNutrition(recipe).kcal), author && `von ${author.name}`];
   return (
-    <button className={cls('recipe-card', wide && 'wide', recipe.own && 'own')} onClick={() => nav.open({ type: 'recipe', id: recipe.id, date })}>
-      {author ? (
-        <span className="recipe-top-line">
-          <span className="recipe-emoji">{recipe.emoji}</span>
-          <span className="recipe-by">
-            {fav && '❤️ '}
-            {author.emoji} {author.name}
-          </span>
+    <li>
+      <button className="line recipe-row" onClick={() => nav.open({ type: 'recipe', id: recipe.id, date })}>
+        <span className="recipe-pic">{recipe.emoji}</span>
+        <span className="line-main">
+          <b>{recipe.name}</b>
+          <span>{info.filter(Boolean).join(', ')}</span>
         </span>
-      ) : (
-        <span className="recipe-emoji">{recipe.emoji}</span>
-      )}
-      {fav && !author && <span className="recipe-fav">❤️</span>}
-      <span className="recipe-meal">{MEAL_LABEL[recipe.meal].label}</span>
-      <b className="recipe-name">{recipe.name}</b>
-      <span className="recipe-meta">
-        <span className="kcal-pill">{kcalText(recipe, n.kcal)}</span>
-        <span>⏱️ {recipe.minutes} Min</span>
-      </span>
-    </button>
-  );
-}
-
-export function MealRow({ entry }: { entry: MealEntry }) {
-  const data = useData();
-  // Das Rezept kann inzwischen gelöscht sein – die Mahlzeit bleibt mit ihren Werten stehen.
-  const recipe = entry.recipeId ? findRecipe(data, entry.recipeId) : undefined;
-  return (
-    <div className="meal-row">
-      <span className="meal-emoji">{entry.emoji}</span>
-      <button className="meal-info" onClick={() => recipe && nav.open({ type: 'recipe', id: recipe.id, date: entry.date })} disabled={!recipe}>
-        <b>{entry.name}</b>
-        {entry.protein + entry.carbs + entry.fat > 0 && (
-          <span className="muted">
-            E {Math.round(entry.protein)} g · K {Math.round(entry.carbs)} g · F {Math.round(entry.fat)} g
+        {me.favorites.includes(recipe.id) && (
+          <span className="recipe-fav" role="img" aria-label="Favorit">
+            <Icon name="herz" size={18} filled />
           </span>
         )}
       </button>
-      <span className="meal-kcal">{entry.kcal} kcal</span>
-      <button className="icon-btn small ghost" onClick={() => actions.removeMeal(entry.id)} aria-label="Eintrag löschen">
-        ✕
+    </li>
+  );
+}
+
+function MealEntryRow({ entry }: { entry: MealEntry }) {
+  const data = useData();
+  // Das Rezept kann inzwischen gelöscht sein – die Mahlzeit bleibt mit ihren Werten stehen.
+  const recipe = entry.recipeId ? findRecipe(data, entry.recipeId) : undefined;
+  const macros = entry.protein + entry.carbs + entry.fat > 0;
+  return (
+    <li className="line">
+      <span className="recipe-pic small">{entry.emoji}</span>
+      <button className="line-main" onClick={() => recipe && nav.open({ type: 'recipe', id: recipe.id, date: entry.date })} disabled={!recipe}>
+        <b>{entry.name}</b>
+        <span>
+          {entry.kcal} kcal
+          {macros && ` · E ${Math.round(entry.protein)} g · K ${Math.round(entry.carbs)} g · F ${Math.round(entry.fat)} g`}
+        </span>
       </button>
-    </div>
+      <button className="line-act quiet" onClick={() => actions.removeMeal(entry.id)} aria-label={`${entry.name} löschen`}>
+        <Icon name="zu" size={20} />
+      </button>
+    </li>
+  );
+}
+
+/** Eine Mahlzeit des Tages: was schon eingetragen ist, löschen und mehr hinzufügen. */
+export function MealSheet({ date, meal, onClose }: { date: string; meal: MealType; onClose: () => void }) {
+  const data = useData();
+  const { me } = usePeople();
+  const entries = mealsFor(data, date, me.id).filter((m) => m.meal === meal);
+  return (
+    <Sheet title={MEAL_LABEL[meal].label} onClose={onClose}>
+      {entries.length ? (
+        <ul className="lines">
+          {entries.map((m) => (
+            <MealEntryRow key={m.id} entry={m} />
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">Noch nichts eingetragen.</p>
+      )}
+      <button className="btn primary block" onClick={() => nav.open({ type: 'addMeal', date, meal })}>
+        Mehr hinzufügen
+      </button>
+    </Sheet>
   );
 }
 
@@ -117,7 +135,7 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
           <span className="badge">
             {MEAL_LABEL[recipe.meal].emoji} {MEAL_LABEL[recipe.meal].label}
           </span>
-          <span className="badge">⏱️ {recipe.minutes} Min</span>
+          <span className="badge">{recipe.minutes} Min</span>
           {recipe.category && <span className="badge">{CATEGORY_LABEL[recipe.category]}</span>}
           {recipe.cuisine && <span className="badge">{CUISINE_LABEL[recipe.cuisine]}</span>}
           {recipe.tags.map((t) => (
@@ -150,7 +168,7 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
             </span>
           </span>
           <button className="btn soft small" onClick={() => nav.open({ type: 'recipeEdit', id: own.id, date })}>
-            ✏️ Bearbeiten
+            Bearbeiten
           </button>
           <button className="icon-btn small ghost" onClick={() => setAsking(true)} aria-label="Rezept löschen">
             🗑️
@@ -164,7 +182,7 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
             <span className="muted">Original bleibt erhalten</span>
           </span>
           <button className="btn soft small" onClick={() => (canAddRecipe(data) ? nav.open({ type: 'recipeEdit', from: recipe.id, date }) : setFull(true))}>
-            ✏️ Anpassen
+            Anpassen
           </button>
         </div>
       )}
@@ -190,7 +208,7 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
       </div>
 
       <div className="inset">
-        <h3>🍽️ Eintragen ({day === todayKey() ? 'heute' : 'geplant'})</h3>
+        <h3>Eintragen ({day === todayKey() ? 'heute' : 'geplant'})</h3>
         <Segmented value={meal} onChange={setMeal} small options={MEAL_ORDER.map((m) => [m, MEAL_SHORT[m]])} />
         <div className="btn-row">
           <button
@@ -209,7 +227,7 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
               onClose();
             }}
           >
-            💑 Für uns beide
+            Für uns beide
           </button>
         </div>
       </div>
@@ -233,7 +251,7 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
             })}
           </ul>
           <button className="btn soft block" onClick={toShopping}>
-            🛒 Zutaten auf die Einkaufsliste
+            Zutaten auf die Einkaufsliste
           </button>
           <p className="hint">Grundzutaten wie Öl, Salz und Gewürze landen nicht auf der Liste.</p>
         </>
@@ -253,7 +271,7 @@ export function RecipeSheet({ id, date, onClose }: { id: string; date?: string; 
           </ol>
         </>
       )}
-      {recipe.tip && <p className="tip">💡 {recipe.tip}</p>}
+      {recipe.tip && <p className="tip">{recipe.tip}</p>}
       <p className="hint">{nutritionHint(recipe)}</p>
     </Sheet>
   );
@@ -338,7 +356,7 @@ export function AddMealSheet({ date, meal, onClose }: { date: string; meal: Meal
         onChange={setWho}
         options={[
           ['me', `${me.emoji} Für mich`],
-          ['both', '💑 Für uns beide'],
+          ['both', 'Für uns beide'],
         ]}
       />
       <Segmented
@@ -347,10 +365,10 @@ export function AddMealSheet({ date, meal, onClose }: { date: string; meal: Meal
         small
         fit
         options={[
-          ['rezepte', '📖 Rezepte'],
-          ['lebensmittel', '🍎 Lebensmittel'],
-          ['foto', '📸 Foto'],
-          ['eigenes', '✏️ Eigenes'],
+          ['rezepte', 'Rezepte'],
+          ['lebensmittel', 'Lebensmittel'],
+          ['foto', 'Foto'],
+          ['eigenes', 'Eigenes'],
         ]}
       />
       {tab === 'foto' && <FoodScan date={date} meal={meal} who={who} onDone={onClose} />}
@@ -368,7 +386,7 @@ export function AddMealSheet({ date, meal, onClose }: { date: string; meal: Meal
         <>
           {foodHits > 0 && (
             <button className="food-hint" onClick={() => setTab('lebensmittel')}>
-              🍎 {foodHits} Lebensmittel zu „{query.trim()}“ <span aria-hidden>→</span>
+              {foodHits} Lebensmittel zu „{query.trim()}“ <span aria-hidden>→</span>
             </button>
           )}
           <label className="toggle-line">

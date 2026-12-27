@@ -1,6 +1,6 @@
 import { EXERCISES, MUSCLE_BY_ID, type Exercise } from '../data/exercises';
 import { RECIPES, type Recipe } from '../data/recipes';
-import { DAILY_LOVE, QUESTIONS } from '../data/messages';
+import { DAILY_LOVE, DATE_IDEAS, QUESTIONS } from '../data/messages';
 import { pickSeeded, seededShuffle } from './random';
 import type { MealType } from './types';
 
@@ -60,6 +60,10 @@ export function dailyRecipes(dateKey: string): Record<MealType, Recipe> {
 
 export function dailyLove(dateKey: string): string {
   return pickSeeded(DAILY_LOVE, `love-${dateKey}`);
+}
+
+export function dailyDateIdea(dateKey: string): (typeof DATE_IDEAS)[number] {
+  return pickSeeded(DATE_IDEAS, `date-${dateKey}`);
 }
 
 export function dailyQuestion(dateKey: string): string {

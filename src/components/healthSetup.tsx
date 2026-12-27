@@ -43,7 +43,7 @@ export function CopyBox({ label, text }: { label: string; text: string }) {
     <div className="copy-box">
       <textarea className="code-box" readOnly value={text} rows={text.length > 80 ? 3 : 2} onFocus={(e) => e.target.select()} aria-label={label} />
       <button className="btn soft small" onClick={copy}>
-        {copied ? '✓ Kopiert' : `📋 ${label} kopieren`}
+        {copied ? '✓ Kopiert' : `${label} kopieren`}
       </button>
     </div>
   );
@@ -66,7 +66,7 @@ export function HealthSheet({ onClose }: { onClose: () => void }) {
   const url = useHealthUrl();
 
   return (
-    <Sheet title="🍎 Apple Health verbinden" onClose={onClose}>
+    <Sheet title="Apple Health verbinden" onClose={onClose}>
       <p className="lead">
         Ein Kurzbefehl auf deinem iPhone liest deine Schritte aus Apple Health und schickt sie an Arta – auch wenn Arta zu ist. {partner.name} sieht sie dann sofort.
       </p>
@@ -90,7 +90,7 @@ export function HealthSheet({ onClose }: { onClose: () => void }) {
         <div className="inset">
           <p>Dafür braucht ihr den Live-Sync – darüber kommen die Schritte zu Arta. Verbinde zuerst eure Handys.</p>
           <button className="btn primary block" onClick={() => nav.open({ type: 'sync' })}>
-            🔄 Live-Sync einrichten
+            Live-Sync einrichten
           </button>
         </div>
       ) : (

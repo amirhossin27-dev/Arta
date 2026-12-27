@@ -65,7 +65,7 @@ function MemoTile({ memo, onOpen }: { memo: Memo; onOpen: () => void }) {
             <span key={i.id}>○ {i.text}</span>
           ))}
           <span className="memo-tile-progress">
-            {open.length === 0 ? '🎉 alles erledigt' : `☑️ ${items.length - open.length}/${items.length} erledigt${open.length > 3 ? ` · +${open.length - 3}` : ''}`}
+            {open.length === 0 ? 'alles erledigt' : `${items.length - open.length}/${items.length} erledigt${open.length > 3 ? ` · +${open.length - 3}` : ''}`}
           </span>
         </span>
       )}
@@ -89,42 +89,6 @@ function TemplateChips({ onPick, active }: { onPick: (t: MemoTemplate) => void; 
   );
 }
 
-/** Karte unter „Wir“: angepinnte und zuletzt geänderte Notizen. */
-export function MemosCard() {
-  const data = useData();
-  const all = sortedMemos(data);
-  const list = all.slice(0, 4);
-  return (
-    <div className="card memos-card">
-      <div className="card-head">
-        <h2>📝 Unsere Notizen</h2>
-        {all.length > 0 && (
-          <button className="link" onClick={() => nav.open({ type: 'memos' })}>
-            Alle{all.length > list.length ? ` (${all.length})` : ''}
-          </button>
-        )}
-      </div>
-      {list.length ? (
-        <>
-          <div className="memo-grid">
-            {list.map((m) => (
-              <MemoTile key={m.id} memo={m} onOpen={() => nav.open({ type: 'memo', id: m.id })} />
-            ))}
-          </div>
-          <button className="btn soft block small memos-add" onClick={() => nav.open({ type: 'memo' })}>
-            + Neue Notiz
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="muted small">Packliste, Geschenkideen, Filme für den nächsten Kuschelabend – schreibt es hier zusammen auf. Ihr könnt beide alles ändern und abhaken. ✨</p>
-          <TemplateChips onPick={(t) => nav.open({ type: 'memo', template: t.id })} />
-        </>
-      )}
-    </div>
-  );
-}
-
 export function MemosSheet({ onClose }: { onClose: () => void }) {
   const data = useData();
   const { partner } = usePeople();
@@ -133,11 +97,11 @@ export function MemosSheet({ onClose }: { onClose: () => void }) {
   const all = sortedMemos(data);
   const list = all.filter((m) => matchesMemo(data, m, query));
   return (
-    <Sheet title="📝 Unsere Notizen" onClose={onClose}>
+    <Sheet title="Unsere Notizen" onClose={onClose}>
       <button className="btn primary block" onClick={() => nav.open({ type: 'memo', back: true })}>
         + Neue Notiz
       </button>
-      {all.length >= 5 && <input type="search" className="memo-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="🔎 Notizen durchsuchen …" />}
+      {all.length >= 5 && <input type="search" className="memo-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Notizen durchsuchen …" />}
       {all.length === 0 && (
         <Empty emoji="🗒️" title="Noch keine Notizen">
           Fangt mit einer Vorlage an – oder schreibt einfach drauflos. 💞
@@ -153,7 +117,7 @@ export function MemosSheet({ onClose }: { onClose: () => void }) {
         </div>
       )}
       {all.length > 0 && (
-        <p className="hint center">{live ? `⚡ Ihr seid live verbunden – ${partner.name} sieht jede Änderung sofort.` : `Eure Notizen kommen beim nächsten Paar-Sync auch bei ${partner.name} an.`}</p>
+        <p className="hint center">{live ? `Ihr seid live verbunden – ${partner.name} sieht jede Änderung sofort.` : `Eure Notizen kommen beim nächsten Paar-Sync auch bei ${partner.name} an.`}</p>
       )}
     </Sheet>
   );
@@ -328,19 +292,19 @@ export function MemoSheet({ id, template, back, onClose }: { id?: string; templa
 
   return (
     <Sheet
-      title={memo ? '📝 Notiz' : '📝 Neue Notiz'}
+      title={memo ? 'Notiz' : 'Neue Notiz'}
       onClose={close}
       footer={
         <button className="btn primary block" onClick={close}>
-          Fertig ✓
+          Fertig
         </button>
       }
     >
       {rec?.deleted ? (
         <div className="notice warn">
-          <p>🗑️ {rec.editedBy === me.id ? 'Du hast' : `${data.persons[rec.editedBy].name} hat`} diese Notiz gelöscht.</p>
+          <p>{rec.editedBy === me.id ? 'Du hast' : `${data.persons[rec.editedBy].name} hat`} diese Notiz gelöscht.</p>
           <button className="btn soft block" onClick={() => actions.restoreMemo(memoId, latest.current)}>
-            ↩️ Wiederherstellen
+            Wiederherstellen
           </button>
         </div>
       ) : full ? (
@@ -468,7 +432,7 @@ export function MemoSheet({ id, template, back, onClose }: { id?: string; templa
                 <br />
               </>
             ) : null}
-            💾 Speichert automatisch. {live ? `${partner.name} sieht Änderungen sofort. ⚡` : `${partner.name} bekommt sie beim nächsten Paar-Sync.`}
+            Speichert automatisch. {live ? `${partner.name} sieht Änderungen sofort. ⚡` : `${partner.name} bekommt sie beim nächsten Paar-Sync.`}
           </p>
 
           {memo &&

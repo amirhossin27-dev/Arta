@@ -711,18 +711,6 @@ main {
   gap: 8px;
 }
 
-/* Deine eigenen Zahlen – Gelb bist du. */
-.hero-ich {
-  background: var(--ich);
-  color: var(--on);
-}
-
-.hero-heart {
-  background: var(--primary-soft);
-  align-items: center;
-  text-align: center;
-}
-
 .eyebrow {
   font-size: 0.75rem;
   font-weight: 800;
@@ -754,31 +742,6 @@ main {
 .hero-sub {
   opacity: 0.9;
   font-weight: 600;
-}
-
-.hero-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.hero-stats div {
-  background: rgba(255, 255, 255, 0.45);
-  border-radius: 16px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-stats b {
-  font-size: 1.25rem;
-}
-
-.hero-stats span {
-  font-size: 0.72rem;
-  font-weight: 700;
-  opacity: 0.9;
 }
 
 /* ───────────── Karten ───────────── */
@@ -822,28 +785,6 @@ main {
 
 .inset h3 {
   margin: 0;
-}
-
-.section-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.section-emoji {
-  font-size: 1.6rem;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background: var(--surface);
-  flex: none;
-}
-
-.section-title .muted {
-  font-size: 0.85rem;
 }
 
 .section {
@@ -1117,12 +1058,6 @@ main {
   opacity: 0.9;
 }
 
-.duo-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
 /* ───────────── Gesundheit ───────────── */
 .health-tip {
   display: flex;
@@ -1369,58 +1304,11 @@ main {
   animation: live-pulse 1.2s ease-in-out infinite;
 }
 
-.steps-card .duo-grid {
-  margin-bottom: 4px;
-}
-
-.steps-person {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 6px 10px;
-  border-radius: 18px;
-  background: var(--surface-2);
-  min-width: 0;
-  text-align: center;
-}
-
-.steps-person.me {
-  background: var(--surface-2);
-}
-
-.steps-person .ring-center b {
-  font-size: 1.05rem;
-}
-
-.steps-person .ring-track {
-  stroke: color-mix(in srgb, var(--muted) 22%, transparent);
-}
-
-/* Partner-Ring in Pink – passend zu den Wochenbalken */
-.steps-person:not(.me) .ring-bar {
-  stroke: var(--du);
-}
-
-.steps-name {
-  font-weight: 800;
-  font-size: 0.88rem;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .steps-duel {
   text-align: center;
   font-weight: 700;
   font-size: 0.88rem;
   margin: 10px 0 !important;
-}
-
-.steps-card .btn-row,
-.steps-card > .btn.block {
-  margin-top: 4px;
 }
 
 .steps-week {
@@ -1447,6 +1335,10 @@ main {
 
 .steps-day.active {
   background: var(--surface-2);
+}
+
+.inset .steps-day.active {
+  background: var(--surface);
 }
 
 .steps-pair {
@@ -1513,12 +1405,6 @@ main {
 
 .steps-big .ring-center b {
   font-size: 1.7rem;
-}
-
-.steps-source {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--muted);
 }
 
 .copy-box {
@@ -1671,14 +1557,6 @@ main {
 
 .mood.active {
   background: var(--ich);
-}
-
-.question-card {
-  background: var(--primary-soft);
-}
-
-.question-card .eyebrow {
-  color: var(--primary-text);
 }
 
 .big-text {
@@ -2012,60 +1890,187 @@ main {
   background: var(--on);
 }
 
-/* ───────────── Übungen ───────────── */
-.ex-list {
+/* ───────────── Zeilen ───────────── */
+/* Listen trennt eine Linie statt eines Kastens: Antippen öffnet, rechts steht höchstens eine Aktion. */
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.line-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 59px;
+  padding: 8px 0;
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  line-height: 1.3;
+}
+
+.line-main:disabled {
+  opacity: 1;
+}
+
+.line-main b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.line-main span {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.line-act {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--primary-text);
+}
+
+.line-act.quiet,
+.line-act.done {
+  color: var(--muted);
+}
+
+.list-info {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.list-section > .btn,
+.sheet .lines + .btn {
+  margin-top: 14px;
+}
+
+.person-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.person-dot.ich {
+  background: var(--ich);
+}
+
+.person-dot.du {
+  background: var(--du);
+}
+
+/* Suchen und Eintragen: runde graue Felder, der Knopf sitzt darin oder daneben. */
+.search-bar {
+  display: flex;
   gap: 8px;
 }
 
-.ex-card {
-  display: flex;
-  align-items: stretch;
-  background: var(--surface);
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  overflow: hidden;
+.search-bar input:not([type='checkbox']):not([type='range']),
+.pill-form input:not([type='checkbox']):not([type='range']) {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 26px;
+  background: var(--surface-2);
 }
 
-.ex-main {
-  flex: 1;
+.search-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.filter-btn {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  text-align: left;
-  min-width: 0;
+  gap: 8px;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 26px;
+  background: var(--surface-2);
+  font-weight: 600;
 }
 
-.ex-emoji {
-  font-size: 1.7rem;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+.filter-btn.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.filter-btn b {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.filter-group h3 {
+  margin: 10px 0 0;
+}
+
+.pill-form {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+}
+
+.pill-form input:not([type='checkbox']):not([type='range']) {
+  padding-right: 56px;
+}
+
+.pill-form button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  background: var(--surface-2);
-  flex: none;
 }
 
-.ex-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ex-info .muted {
-  font-size: 0.8rem;
-}
-
-.ex-tags {
-  display: flex;
+/* Ihr zwei nebeneinander: Name, Balken, Zahl. */
+.versus-bars {
+  display: grid;
+  grid-template-columns: minmax(48px, auto) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 10px 12px;
 }
+
+.versus-bars .bar {
+  height: 14px;
+}
+
+.versus-bars > :nth-child(3n) {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.versus-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ───────────── Übungen ───────────── */
 
 .tag {
   font-size: 0.68rem;
@@ -2076,48 +2081,85 @@ main {
   color: var(--muted);
 }
 
-.cat-Kraft {
-  background: #ffe7dc;
-  color: #c2410c;
-}
-.cat-Cardio {
-  background: #ffe1e8;
-  color: #be185d;
-}
-.cat-Core {
-  background: #ece4ff;
-  color: #6d28d9;
-}
-.cat-Mobilität {
-  background: #dff6ee;
-  color: #047857;
-}
-.cat-Ausdauer {
-  background: #e0ecff;
-  color: #1d4ed8;
+/* Die nächste Einheit: gelb, weil sie deine ist. */
+.next-unit {
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--ich);
+  color: var(--on);
 }
 
-@media (prefers-color-scheme: dark) {
-  .cat-Kraft {
-    background: #4a2516;
-    color: #fdba74;
-  }
-  .cat-Cardio {
-    background: #4a1a2e;
-    color: #f9a8d4;
-  }
-  .cat-Core {
-    background: #33235a;
-    color: #c4b5fd;
-  }
-  .cat-Mobilität {
-    background: #12382c;
-    color: #6ee7b7;
-  }
-  .cat-Ausdauer {
-    background: #1b2c52;
-    color: #93c5fd;
-  }
+.next-unit h2 {
+  font-size: clamp(1.375rem, 7vw, 1.75rem);
+  line-height: 1.1;
+  padding: 2px 0 4px;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.next-unit-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.next-unit-row > div {
+  min-width: 0;
+}
+
+.next-unit .btn {
+  flex: none;
+  min-height: 52px;
+  padding: 0 22px;
+  background: var(--on);
+  color: #fff;
+}
+
+.figure {
+  display: block;
+  width: 100%;
+  height: 96px;
+  margin-bottom: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.figure circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.figure-floor {
+  stroke-width: 2;
+  opacity: 0.45;
+}
+
+.todo.du.done .todo-circle {
+  background: var(--du);
+}
+
+.muscle-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 60px;
+  padding: 11px 18px;
+  border-radius: 22px;
+  background: var(--surface-2);
+  text-align: left;
+}
+
+.muscle-btn span {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.muscle-btn b {
+  font-weight: 600;
 }
 
 /* Muskelgruppen */
@@ -2126,53 +2168,21 @@ main {
   scroll-margin-top: calc(env(safe-area-inset-top) + 72px);
 }
 
-.filter-count .link {
-  font-size: inherit;
-  margin-left: 10px;
-}
-
 .badge.muscle-main {
   background: var(--surface-2);
   border-color: transparent;
 }
 
-.muscle-region + .muscle-region {
-  margin-top: 10px;
-}
-
-.muscle-region-label {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--muted);
-  margin-bottom: 6px;
+.chip.hit {
+  background: var(--ich);
+  color: var(--on);
+  font-weight: 600;
 }
 
 .muscle-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.muscle-chip {
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent);
-  color: var(--muted);
-  background: transparent;
-}
-
-.muscle-chip.hit {
-  border: 1px solid transparent;
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.muscle-chip small {
-  font-weight: 800;
-  color: var(--muted);
 }
 
 .level {
@@ -2183,33 +2193,6 @@ main {
 
 .level-off {
   opacity: 0.25;
-}
-
-.add-btn {
-  width: 54px;
-  flex: none;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--primary-text);
-  background: transparent;
-  transition: background 0.2s;
-}
-
-.add-btn.planned {
-  color: var(--on);
-  background: var(--ich);
-}
-
-.plan-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.plan-row:last-child {
-  border-bottom: none;
 }
 
 .check {
@@ -2233,27 +2216,8 @@ main {
   opacity: 1;
 }
 
-.plan-row.done .check,
 .shop-row.done .check {
   background: var(--ich);
-}
-
-.plan-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  min-width: 0;
-}
-
-.plan-info .muted {
-  font-size: 0.78rem;
-}
-
-.plan-row.done .plan-info b {
-  text-decoration: line-through;
-  text-decoration-color: var(--muted);
-  opacity: 0.7;
 }
 
 /* ───────────── Sheet ───────────── */
@@ -2492,6 +2456,11 @@ textarea:focus {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 textarea {
   resize: vertical;
   min-height: 80px;
@@ -2642,20 +2611,6 @@ input::-webkit-date-and-time-value {
 }
 
 /* ───────────── Essen ───────────── */
-.kcal-hero {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  position: relative;
-  z-index: 1;
-}
-
-.kcal-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.92rem;
-}
 
 .macros {
   display: grid;
@@ -2666,195 +2621,144 @@ input::-webkit-date-and-time-value {
   z-index: 1;
 }
 
-.macro {
+/* Die eine Zahl: was heute noch geht. Je Mahlzeit ein Stück vom Balken. */
+.calories-left b {
+  font-family: var(--font-title);
+  font-size: 4rem;
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  margin-right: 6px;
+}
+
+.calories.over .calories-left b {
+  color: var(--primary-text);
+}
+
+.calories-bar {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-
-.macro > span {
-  display: flex;
-  flex-direction: column;
-  white-space: nowrap;
-}
-
-.meal-card h3 {
-  margin: 0;
-}
-
-.meal-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.meal-emoji {
-  font-size: 1.5rem;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
+  gap: 3px;
+  height: 18px;
+  margin: 10px 0 2px;
+  border-radius: 9px;
+  overflow: hidden;
   background: var(--surface-2);
-  border-radius: 12px;
-  flex: none;
 }
 
-.meal-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  min-width: 0;
+.calories-bar span {
+  background: var(--ich);
 }
 
-.meal-info:disabled {
-  opacity: 1;
-}
-
-.meal-info b {
-  font-size: 0.92rem;
-}
-
-.meal-info .muted {
-  font-size: 0.72rem;
-}
-
-.meal-kcal {
-  font-weight: 800;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.meal-actions {
+.calories-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-
-.add-line {
-  color: var(--primary-text);
-  font-weight: 800;
-  font-size: 0.9rem;
-  padding: 6px 0;
-}
-
-.suggest-line {
-  font-size: 0.8rem;
+  gap: 12px;
+  font-size: 0.875rem;
   color: var(--muted);
-  font-weight: 650;
-  text-align: right;
-  max-width: 65%;
 }
 
-.partner-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  background: var(--surface);
-  font-size: 0.9rem;
+.calories-foot .link {
+  min-height: 44px;
+  color: var(--text);
 }
 
-.partner-line .bar {
-  width: 80px;
-}
-
-.h-scroll {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 20px;
-  margin: 0 -20px;
-  padding: 4px 20px 10px;
-  scrollbar-width: none;
-}
-
-.h-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.recipe-grid {
+.nutrients {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 0 12px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--muted);
 }
 
-.recipe-card {
+.nutrients b {
+  display: block;
+  font-size: 1.125rem;
+  color: var(--text);
+}
+
+.meal-line .line-main {
+  flex-direction: column;
+}
+
+.meal-kcal {
+  flex: none;
+  white-space: nowrap;
+}
+
+.food-idea {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  text-align: left;
-  transition: transform 0.15s;
-}
-
-.recipe-card:active {
-  transform: scale(0.97);
-}
-
-.recipe-card.wide {
-  flex: none;
-  width: 72%;
-  max-width: 280px;
-  scroll-snap-align: start;
-  background: var(--surface);
-}
-
-.recipe-emoji {
-  font-size: 2.2rem;
-  line-height: 1.1;
-}
-
-.recipe-fav {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  font-size: 0.9rem;
-}
-
-.recipe-meal {
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-}
-
-.recipe-name {
-  font-size: 0.95rem;
-  line-height: 1.25;
-  flex: 1;
-}
-
-.recipe-meta {
-  display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 700;
-  margin-top: 4px;
-  flex-wrap: wrap;
+  width: 100%;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  overflow: hidden;
+  text-align: left;
 }
 
-.kcal-pill {
+.food-idea-text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-right: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.3;
+}
+
+.food-idea-text > span:not(.btn) {
+  font-size: 0.875rem;
+}
+
+.food-idea-text b {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 3px 0;
+}
+
+.food-idea-text .btn {
+  margin-top: 12px;
+}
+
+.food-idea-pic {
+  position: absolute;
+  right: -18px;
+  bottom: -14px;
+  font-size: 7rem;
+  line-height: 1;
+}
+
+.recipe-pic {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
   background: var(--surface-2);
-  color: var(--text);
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-size: 2rem;
+}
+
+.recipe-pic.small {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 1.5rem;
+}
+
+.recipe-row {
+  padding: 8px 0;
+}
+
+.recipe-row .recipe-fav {
+  flex: none;
+  color: var(--primary-text);
 }
 
 .recipe-top {
@@ -2867,6 +2771,9 @@ input::-webkit-date-and-time-value {
 .fav-btn {
   font-size: 1.6rem;
   flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px 0 0;
   transition: transform 0.2s;
 }
 
@@ -3123,38 +3030,6 @@ input::-webkit-date-and-time-value {
   text-align: right;
 }
 
-/* Eigene Rezepte */
-.recipe-card.own {
-  background: var(--surface);
-  border-color: var(--line);
-}
-
-.recipe-card.own .kcal-pill {
-  background: var(--surface-2);
-}
-
-.recipe-top-line {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-}
-
-.recipe-by {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: 0.75rem;
-  font-weight: 800;
-}
-
-.recipe-card.own .recipe-name,
 .recipe-form b,
 .recipe-owner b {
   overflow-wrap: anywhere;
@@ -3509,69 +3384,6 @@ textarea.growing {
   flex-grow: 2 !important;
 }
 
-/* Rezeptbuch-Filter */
-.cookbook-search {
-  margin: 0 0 8px;
-}
-
-.cookbook-filters {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.cookbook-count {
-  font-size: 0.85rem;
-  margin: 10px 0 0;
-}
-
-.more-recipes {
-  margin-top: 12px;
-}
-
-/* Foto-Erkennung */
-.scan-cta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin: 12px 0;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  text-align: left;
-  color: var(--text);
-  background: var(--surface-2);
-  transition: transform 0.12s;
-}
-
-.scan-cta:active {
-  transform: scale(0.98);
-}
-
-.scan-cta-icon {
-  font-size: 2rem;
-  flex: none;
-}
-
-.scan-cta-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.scan-cta-text span {
-  font-size: 0.82rem;
-  opacity: 0.92;
-}
-
-.scan-cta-go {
-  font-size: 1.8rem;
-  font-weight: 300;
-  flex: none;
-}
-
 .scan {
   display: flex;
   flex-direction: column;
@@ -3819,52 +3631,57 @@ textarea.growing {
 .add-form .btn {
   flex: none;
   min-width: 52px;
-  font-size: 1.3rem;
 }
 
 .shop-group h3 {
-  margin: 0 0 4px;
+  margin: 0 0 8px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.shop-group .list-head h3 {
+  margin: 0;
 }
 
 .shop-row {
+  gap: 0;
+  min-height: 52px;
+}
+
+.shop-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 51px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+  gap: 14px;
+  text-align: left;
 }
 
-.shop-row:last-child {
-  border-bottom: none;
-}
-
-.shop-name {
+.shop-main b {
   flex: 1;
-  font-weight: 650;
   min-width: 0;
-}
-
-.shop-row.done .shop-name {
-  text-decoration: line-through;
-  color: var(--muted);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .shop-qty {
-  font-size: 0.8rem;
-  font-weight: 750;
+  flex: none;
+  font-size: 0.875rem;
   color: var(--muted);
-  background: var(--surface-2);
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
 }
 
-.shop-by {
-  font-size: 0.95rem;
+.shop-row.done b {
+  color: var(--muted);
+  text-decoration: line-through;
+  font-weight: 500;
 }
 
-.cart {
-  opacity: 0.85;
+.shop-row.done .todo-circle {
+  border-color: transparent;
+  background: var(--ich);
+  color: var(--on);
 }
 
 .cat-chips .chip.active {
@@ -3874,76 +3691,10 @@ textarea.growing {
 }
 
 /* ───────────── Liebe ───────────── */
-.couple-big {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 2.6rem;
-  position: relative;
-  z-index: 1;
-}
-
-.couple-big.small {
-  font-size: 2rem;
-  justify-content: center;
-}
-
-.couple-big > span:not(.pulse-heart) {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.onboarding .couple-big > span:not(.pulse-heart) {
-  background: var(--primary-soft);
-  width: 60px;
-  height: 60px;
-}
 
 .pulse-heart {
   font-size: 1.8rem;
   animation: beat 1.4s ease-in-out infinite;
-}
-
-.together-days {
-  font-size: 1rem;
-  font-weight: 700;
-  position: relative;
-  z-index: 1;
-}
-
-.together-days b {
-  display: block;
-  font-size: 3rem;
-  line-height: 1;
-  font-weight: 900;
-}
-
-.heart-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.big-heart {
-  flex: none;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  font-size: 2.2rem;
-  display: grid;
-  place-items: center;
-  background: var(--primary-soft);
-  animation: beat 2s ease-in-out infinite;
-  transition: transform 0.12s;
-}
-
-.big-heart:active {
-  transform: scale(0.85);
-  animation: none;
 }
 
 .surprise-hint {
@@ -4150,6 +3901,116 @@ textarea.growing {
   border-color: var(--primary-text);
   background: var(--primary-soft);
   transform: scale(1.08);
+}
+
+/* Übersicht unter „Wir“ */
+.days-together {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.days-together b {
+  font-family: var(--font-title);
+  font-size: clamp(3.25rem, 16.5vw, 4rem);
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  color: var(--primary-text);
+}
+
+.days-together small {
+  display: block;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.days-together + .list-info {
+  padding-top: 12px;
+}
+
+.quick-note {
+  display: flex;
+  gap: 8px;
+}
+
+.heart-btn {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: #fff;
+  transition: transform 0.12s;
+}
+
+.heart-btn:active {
+  transform: scale(0.88);
+}
+
+.collage {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 6px;
+  height: 184px;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.collage.n1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.collage.n2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.collage.n3 span:first-child {
+  grid-row: span 2;
+}
+
+.collage span {
+  min-height: 0;
+  background: var(--surface-2);
+}
+
+.collage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hub-row .line-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day-question {
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: var(--primary-soft);
+}
+
+.day-question small {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.back-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 -4px 0 -10px;
+  display: grid;
+  place-items: center;
 }
 
 /* ───────────── Liebe: Zyklus ───────────── */
@@ -5004,10 +4865,6 @@ a.btn {
   color: var(--primary-text);
 }
 
-.events-add {
-  margin-top: 10px;
-}
-
 .event-group .slot-label {
   margin-top: 14px;
 }
@@ -5317,129 +5174,91 @@ a.btn {
   animation-fill-mode: forwards;
 }
 
-/* ───────────── Spiele: Übersicht ───────────── */
-.duel-score {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 6px;
-  position: relative;
-  z-index: 1;
-}
-
-.duel-side {
+/* ───────────── Spiele: Auswahl ───────────── */
+.score {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 112px;
-  padding: 12px 8px;
-  border-radius: 20px;
-  background: var(--ich);
-  color: var(--on);
+  gap: 8px;
 }
 
-.duel-side.du {
-  background: var(--du);
-}
-
-.duel-avatar {
-  font-size: 1.8rem;
-  line-height: 1.1;
-}
-
-.duel-side b {
-  font-size: 1.7rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.duel-side span:last-child {
-  max-width: 100%;
-  font-size: 0.8rem;
-  font-weight: 700;
-  opacity: 0.92;
+.score-bar {
+  display: flex;
+  height: 84px;
+  border-radius: 42px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--on);
+  font-weight: 600;
+}
+
+.score-bar span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 24px;
   white-space: nowrap;
 }
 
-.duel-vs {
-  font-weight: 900;
-  font-size: 1.2rem;
+.score-bar .ich {
+  background: var(--ich);
 }
 
-.game-list {
+.score-bar .du {
+  justify-content: flex-end;
+  background: var(--du);
+}
+
+.score-bar b {
+  font-family: var(--font-title);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.online-hint {
+  align-items: flex-start;
+  background: var(--surface-2);
+}
+
+.game-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
-.game-card {
+.game-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 10px;
+}
+
+.game-tile {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  text-align: left;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
   transition: transform 0.12s;
 }
 
-.game-card:active {
-  transform: scale(0.98);
+.game-tile:active {
+  transform: scale(0.96);
 }
 
-.game-icon {
-  flex: none;
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
-  display: grid;
-  place-items: center;
-  font-size: 1.9rem;
-  background: linear-gradient(135deg, var(--g1), var(--g2));
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--g1) 35%, transparent);
-}
-
-.game-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.game-info .muted {
-  font-size: 0.85rem;
-  line-height: 1.3;
-}
-
-.game-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 5px;
-}
-
-.game-tags .tag.stat {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.game-go {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+.game-tile span {
+  height: 76px;
+  border-radius: 22px;
   display: grid;
   place-items: center;
   background: var(--surface-2);
-  color: var(--primary-text);
-  font-size: 0.75rem;
+}
+
+.game-tile .icon {
+  stroke-width: 1.6;
 }
 
 /* ───────────── Spiele: Arcade-Bildschirm ───────────── */
@@ -6525,27 +6344,6 @@ a.btn {
 }
 
 /* ───────────── Online-Spiele & neue Klassiker ───────────── */
-.online-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 16px 0 2px;
-  padding: 12px 14px;
-  border-radius: 20px;
-  background: var(--surface);
-  border: 1.5px dashed var(--line);
-  font-size: 0.86rem;
-  line-height: 1.38;
-}
-
-.online-banner-emoji {
-  flex: none;
-  font-size: 1.7rem;
-}
-
-.online-banner .btn {
-  flex: none;
-}
 
 .arcade-invite {
   position: fixed;
@@ -10010,13 +9808,6 @@ a.btn {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  background: linear-gradient(135deg, var(--surface), var(--primary-soft));
-}
-
-.notify-prompt-emoji {
-  flex: none;
-  font-size: 2rem;
-  animation: beat 1.6s ease-in-out infinite;
 }
 
 .notify-prompt .grow {
@@ -10635,8 +10426,6 @@ button.sol-slot {
   font-size: 54px;
 }
 
-/* ───── Gemeinsame Fotos ───── */
-
 /* ───── Amor: fliegt über „Heute“ und „Wir“ und bringt ein Foto ───── */
 
 .cupid-flight,
@@ -11116,15 +10905,6 @@ button.sol-slot {
   font-weight: 700;
 }
 
-.photo-card .link {
-  align-self: center;
-  margin-top: 8px;
-}
-
-.photo-card .card-head + .photo-grid {
-  margin-top: 4px;
-}
-
 .photo-freq {
   display: flex;
   flex-direction: column;
@@ -11370,10 +11150,6 @@ button.sol-slot {
   font-weight: 800;
 }
 
-.memos-add {
-  margin-top: 12px;
-}
-
 .memo-search {
   margin-top: 12px;
 }
@@ -11570,17 +11346,6 @@ button.sol-slot {
     --rain: #1d3459;
     --rain-line: #35568c;
   }
-}
-
-/* Punkt am Reiter: Der Schatz hat etwas geschrieben. */
-.seg-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 4px;
-  border-radius: 50%;
-  background: var(--primary);
-  vertical-align: middle;
 }
 
 .diary-kinds {

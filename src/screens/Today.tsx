@@ -93,10 +93,7 @@ function Bubble({ today }: { today: string }) {
     <div className={cls('bubble', note ? 'du' : 'question')}>
       <button
         className="bubble-text"
-        onClick={() => {
-          nav.setLoveView('wir');
-          nav.setTab('liebe');
-        }}
+        onClick={() => (note ? nav.open({ type: 'notes' }) : nav.goTab('liebe'))}
       >
         {!note && <small>Frage des Tages</small>}
         <span>{line.text}</span>

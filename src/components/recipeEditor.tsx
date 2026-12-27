@@ -55,7 +55,7 @@ const roughKcal = (kcal: number) => (kcal >= 10 ? Math.round(kcal / 5) * 5 : Mat
 export function DeleteRecipe({ name, onKeep, onDelete }: { name: string; onKeep: () => void; onDelete: () => void }) {
   return (
     <div className="notice warn recipe-delete" role="alertdialog" aria-label="Rezept löschen">
-      <b>🗑️ „{name}“ löschen?</b>
+      <b>„{name}“ löschen?</b>
       <p>Das Rezept verschwindet bei euch beiden. Schon eingetragene Mahlzeiten behalten ihre Kalorien.</p>
       <div className="btn-row">
         <button className="btn soft" onClick={onKeep}>
@@ -84,7 +84,7 @@ export function RecipeGone({ id, onClose }: { id: string; onClose: () => void })
   const gone = data.recipes[id];
   const who = gone?.editedBy && gone.editedBy !== me.id ? data.persons[gone.editedBy]?.name : undefined;
   return (
-    <Sheet title="📖 Rezept" onClose={onClose}>
+    <Sheet title="Rezept" onClose={onClose}>
       <div className="notice warn">
         <p>{who ? `${who} hat dieses Rezept gelöscht.` : 'Dieses Rezept gibt es nicht mehr.'} Schon eingetragene Mahlzeiten bleiben stehen.</p>
       </div>
@@ -184,7 +184,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
   const editor = rec && (rec.editedBy === me.id ? 'Du hast' : `${data.persons[rec.editedBy]?.name ?? 'Dein Schatz'} hat`);
   const warning = rec?.deleted ? (
     <div className="notice warn" role="status">
-      <p>🗑️ {editor} dieses Rezept gelöscht. Wenn du speicherst, ist es wieder da.</p>
+      <p>{editor} dieses Rezept gelöscht. Wenn du speicherst, ist es wieder da.</p>
     </div>
   ) : latest && dirty ? (
     <div className="notice warn" role="status">
@@ -197,7 +197,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
 
   if (!id && !canAddRecipe(data)) {
     return (
-      <Sheet title="📝 Neues Rezept" onClose={onClose}>
+      <Sheet title="Neues Rezept" onClose={onClose}>
         <NoRoom />
       </Sheet>
     );
@@ -207,7 +207,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
   return (
     <>
       <Sheet
-        title={id ? '✏️ Rezept bearbeiten' : from ? '✏️ Eigene Version' : '📝 Neues Rezept'}
+        title={id ? 'Rezept bearbeiten' : from ? 'Eigene Version' : 'Neues Rezept'}
         onClose={close}
         footer={
           leaving ? (
@@ -275,11 +275,11 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
 
           <div className="recipe-box">
             <div>
-              <span>⏱️ Dauer</span>
+              <span>Dauer</span>
               <Stepper value={draft.minutes} onChange={(minutes) => edit({ minutes })} max={MAX_MINUTES} step={draft.minutes >= 90 ? 15 : 5} label="Min" />
             </div>
             <div>
-              <span>🍽️ Zutaten für</span>
+              <span>Zutaten für</span>
               <Stepper value={draft.portions} onChange={(portions) => edit({ portions })} max={MAX_PORTIONS} label={draft.portions === 1 ? 'Portion' : 'Portionen'} />
             </div>
           </div>
@@ -420,7 +420,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
           </div>
 
           <div className="field">
-            <span className="field-label">💡 Tipp (optional)</span>
+            <span className="field-label">Tipp (optional)</span>
             <GrowingText value={draft.tip ?? ''} onChange={(tip) => edit({ tip })} placeholder="z. B. Schmeckt am nächsten Tag noch besser." label="Tipp" maxLength={MAX_TIP} />
           </div>
 
@@ -468,7 +468,7 @@ export function RecipeEditSheet({ id, from, date, onClose }: { id?: string; from
                 />
               ) : (
                 <button className="btn danger-ghost" onClick={() => setAsking(true)}>
-                  🗑️ Rezept löschen
+                  Rezept löschen
                 </button>
               )}
               <p className="hint center">Angelegt von {data.persons[saved.own.createdBy].name}. Ihr könnt es beide ändern.</p>
@@ -588,7 +588,7 @@ function IngredientSheet({ portions, initial, taken, onSave, onClose }: { portio
 
   return (
     <Sheet
-      title={initial ? '🥕 Zutat ändern' : '🥕 Zutat hinzufügen'}
+      title={initial ? 'Zutat ändern' : 'Zutat hinzufügen'}
       onClose={onClose}
       footer={
         (item || custom) && (
@@ -696,7 +696,7 @@ function IngredientSheet({ portions, initial, taken, onSave, onClose }: { portio
             <span className="field-label">Nicht dabei?</span>
             <button className="recipe-more" onClick={writeOwn}>
               <span className="grow">
-                <b>✏️ {q ? `„${q}“ als eigene Zutat anlegen` : 'Eigene Zutat anlegen'}</b>
+                <b>{q ? `„${q}“ als eigene Zutat anlegen` : 'Eigene Zutat anlegen'}</b>
                 <span className="muted">Name und Menge reichen, Kalorien sind optional.</span>
               </span>
               <span aria-hidden="true">›</span>
