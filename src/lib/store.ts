@@ -37,9 +37,9 @@ import { diffDays, todayKey } from './date';
 import { showLove } from './love';
 import { DEFAULT_STEP_GOAL, MAX_STEPS } from './steps';
 import { MAX_ROUTINES, routineId } from './routines';
-import { cleanRecipe, forgetDrafts, MAX_OWN_RECIPES, recipeReady, type RecipeDraft } from './ownRecipes';
+import { cleanRecipe, MAX_OWN_RECIPES, recipeReady, type RecipeDraft } from './ownRecipes';
 import { FEELINGS, markId, MAX_DIARY_HELP, MAX_DIARY_TEXT, MAX_DIARY_TITLE, MAX_REPLY_TEXT, resolvedOf } from './diary';
-import { MAX_ITEM_TEXT, MAX_MEMO_ITEMS, MAX_MEMO_TEXT, MAX_MEMO_TITLE, MAX_MEMOS, MEMO_COLORS } from './memos';
+import { MAX_ITEM_TEXT, MAX_MEMO_ITEMS, MAX_MEMO_TEXT, MAX_MEMO_TITLE, MAX_MEMOS, MEMO_COLORS, memoIsEmpty } from './memos';
 
 const DATA_KEY = 'arta.data.v1';
 const DEVICE_KEY = 'arta.device.v1';
@@ -140,6 +140,17 @@ function read(key: string): unknown {
   }
 }
 
+/** Entfernt alles, was Arta auf diesem Gerät gespeichert hat (auch Schlüssel, Entwürfe und Spiel-Einstellungen). */
+function clearStorage() {
+  try {
+    const store = globalThis.localStorage;
+    const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
+    for (const key of keys) if (key?.startsWith('arta.')) store.removeItem(key);
+  } catch {
+    // Speicher gesperrt – dann liegt dort auch nichts.
+  }
+}
+
 let warnedFull = false;
 
 function write(key: string, value: unknown) {
@@ -169,6 +180,16 @@ export const subscribe = (fn: () => void) => {
   };
 };
 const emit = () => listeners.forEach((l) => l());
+
+// Arta kann in mehreren Fenstern offen sein. Was ein anderes speichert, gilt hier gleich mit – sonst
+// überschreibt dieses Fenster es beim nächsten Speichern mit seinem alten Stand.
+globalThis.window?.addEventListener('storage', ({ key }) => {
+  const saved = key === DATA_KEY || key === DEVICE_KEY ? read(key) : undefined;
+  if (!saved) return;
+  if (key === DATA_KEY) data = normalizeData(saved);
+  else device = { ...defaultDevice(), ...(saved as Partial<DeviceState>) };
+  emit();
+});
 
 export const getData = () => data;
 export const getDevice = () => device;
@@ -754,6 +775,18 @@ export const actions = {
     if (m && !m.deleted && m.createdBy === device.me) emitSent({ type: 'memo', memo: m });
   },
 
+  /**
+   * Die Notiz wird geschlossen: Einen angefangenen Punkt noch speichern. Neu angelegt (`created`) → leer
+   * wieder wegräumen, sonst dem Schatz Bescheid geben.
+   */
+  finishMemo(id: string, { created, item, fields }: { created: boolean; item: string; fields: Partial<Pick<Memo, 'title' | 'text' | 'emoji' | 'color'>> }) {
+    actions.addMemoItem(id, item, fields);
+    const m = data.memos[id];
+    if (!created || !m || m.deleted) return;
+    if (memoIsEmpty(data, m)) actions.removeMemo(id);
+    else actions.announceMemo(id);
+  },
+
   /** Löscht die Notiz samt ihrer Punkte – auf beiden Handys. */
   removeMemo(id: string) {
     const cur = data.memos[id];
@@ -951,7 +984,7 @@ export const actions = {
   },
 
   resetAll() {
-    forgetDrafts();
+    clearStorage();
     commitData(emptyData());
     commitDevice({ ...defaultDevice(), deviceId: device.deviceId });
   },

@@ -8,8 +8,11 @@ export interface Player {
   cpu: boolean;
 }
 
-/** Solo: `failed` = Runde verloren (z. B. Mine erwischt) – dann zählt die Zeit nicht als Rekord. */
-export type GameOutcome = { winner: Side | 'draw' } | { score: number; failed?: boolean };
+/**
+ * Solo: `failed` = Runde verloren (z. B. Mine erwischt) – dann zählt die Zeit nicht als Rekord.
+ * Online: `aborted` = Kontakt abgerissen – keiner weiß, wer gewonnen hätte, also zählt die Runde nicht.
+ */
+export type GameOutcome = { winner: Side | 'draw' } | { score: number; failed?: boolean } | { aborted: true };
 
 /** Der gemeinsame Spielstand einer Online-Runde, wie er in der Datenbank liegt. */
 export interface NetSnap {

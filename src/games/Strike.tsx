@@ -757,7 +757,7 @@ export function Strike({ mode, p1, p2, net, best, onEnd }: GameProps) {
       if (!wasAlive && foe.alive) w.gone[them] = 0;
       if (!ended.current && flow.ph !== 'over' && s.heard && (now - s.heard) / 1000 > NET_TIMEOUT) {
         ended.current = true;
-        endRef.current({ winner: me });
+        endRef.current({ aborted: true });
         return;
       }
     }

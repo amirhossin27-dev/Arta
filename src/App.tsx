@@ -29,7 +29,7 @@ import { isUnseen } from './lib/memos';
 import { dailyTip } from './lib/routines';
 import { useToday, useVisible } from './lib/hooks';
 import { useLive } from './lib/live';
-import { showLove } from './lib/love';
+import { noteMoments, showLove } from './lib/love';
 import { pickRandom } from './lib/random';
 import { alive, pendingSurprises, unreadNotes } from './lib/stats';
 import { actions, getData, getDevice, useData, useDevice } from './lib/store';
@@ -80,15 +80,10 @@ function useLoveMoments(onboarded: boolean) {
     const fresh = unreadNotes(data, device.me).filter((n) => !shown.current.has(n.id));
     if (!fresh.length) return;
     const partner = data.persons[other(device.me)].name;
-    for (const n of fresh) {
-      shown.current.add(n.id);
-      showLove(
-        n.kind === 'cheer'
-          ? { emoji: '📣', title: `${partner} feuert dich an!`, text: n.text, tone: 'sport' }
-          : { emoji: '💌', title: `Botschaft von ${partner}`, text: n.text, tone: 'love', big: fresh.length === 1 },
-      );
-    }
-    actions.markNotesSeen(fresh.map((n) => n.id));
+    for (const n of fresh) shown.current.add(n.id);
+    const moments = noteMoments(fresh, partner);
+    moments.popups.forEach(showLove);
+    actions.markNotesSeen(moments.shown);
   }, [onboarded, data.notes, device.me, data, visible]);
 
   // Überraschungen & zufällige Liebesgrüße
@@ -100,7 +95,7 @@ function useLoveMoments(onboarded: boolean) {
       const s = pendingSurprises(d, me)[0];
       if (!s) return false;
       actions.markNotesSeen([s.id]);
-      showLove({ emoji: '🎁', title: `Überraschung von ${d.persons[s.from].name}!`, text: s.text, big: true, tone: 'party' });
+      showLove({ emoji: '🎁', title: `Überraschung von ${d.persons[s.from].name}!`, text: s.text, big: true, tone: 'party', keep: true });
       return true;
     };
     // Erste Überraschung kommt nach einer kleinen Weile – nicht sofort (und nicht mitten im Spiel).

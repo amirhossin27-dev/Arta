@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { confetti, onLove, type LovePopup } from '../lib/love';
+import { confetti, onLove, queuePopup, type LovePopup } from '../lib/love';
 import { cls } from '../lib/hooks';
 
 interface Particle {
@@ -180,7 +180,7 @@ export function LoveLayer() {
     () =>
       onLove((e) => {
         if (e.type === 'popup') {
-          setQueue((q) => (q.length > 4 ? q : [...q, e.popup]));
+          setQueue((q) => queuePopup(q, e.popup));
         } else if (e.type === 'burst') {
           const batch: Particle[] = Array.from({ length: e.count }, () => ({
             id: ++pid,

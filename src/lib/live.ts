@@ -134,18 +134,18 @@ export function leavesRoom(incoming: LiveRoom | undefined): boolean {
 
 /** Live-Sync auf diesem Handy beenden und den eigenen Stand aus dem Raum löschen. */
 export async function leaveRoom() {
-  const room = getDevice().live;
+  // Gleich merken, wer hier geht: Beim Zurücksetzen ist das Handy sofort danach ein unbeschriebenes.
+  const { live: room, deviceId: device, me } = getDevice();
   if (!room) return;
   actions.setLive(undefined);
   saveFeedFp(undefined);
   try {
     const { id } = await deriveRoom(room.secret);
-    const device = getDevice().deviceId;
     await Promise.all([
       fetch(nodeUrl(id, device), { method: 'DELETE' }),
       fetch(nodeUrl(id, `${PUSH_PREFIX}${device}`), { method: 'DELETE' }),
       // Eigener Eintrag fürs Kalender-Abo – die Termine hat der Schatz ja selbst auch noch.
-      fetch(nodeUrl(id, `${CAL_FEED_PREFIX}${getDevice().me}`), { method: 'DELETE' }),
+      fetch(nodeUrl(id, `${CAL_FEED_PREFIX}${me}`), { method: 'DELETE' }),
     ]);
   } catch {
     // offline – der alte Stand bleibt einfach liegen
@@ -275,7 +275,7 @@ function streamError(message: string) {
 }
 
 function connect(s: Session) {
-  if (s.closed || !s.keys || s.stream || document.visibilityState === 'hidden') return;
+  if (s.closed || !s.keys || s.stream || (document.visibilityState === 'hidden' && !keepAliveHidden())) return;
   window.clearTimeout(s.retryTimer);
   setStatus({ state: navigator.onLine === false ? 'offline' : 'connecting', message: undefined });
   const es = new EventSource(roomUrl(s.keys.id));
@@ -707,6 +707,9 @@ export function startLive() {
   window.addEventListener('online', () => {
     const s = session;
     if (!s) return;
+    // Neu verbinden, auch wenn die alte Verbindung das Funkloch scheinbar überstanden hat: Sie kann stumm
+    // tot sein, und ohne frische Antwort vom Raum bliebe die Anzeige auf „offline“ stehen.
+    dropStream(s);
     s.streamRetries = 0;
     connect(s);
     if (status.pending) void push(s);

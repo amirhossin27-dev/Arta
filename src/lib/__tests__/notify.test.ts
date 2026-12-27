@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { couponMessage, eventMessage, freshFrom, heartsMessage, inviteMessage, isPushDoc, noteMessage } from '../notify';
-import { emptyData } from '../store';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { couponMessage, eventMessage, freshFrom, heartsMessage, inviteMessage, isPushDoc, noteMessage, notifyActive } from '../notify';
+import { actions, emptyData } from '../store';
 import type { AppData, LoveNote } from '../types';
 
 const NOW = Date.UTC(2026, 9, 26, 15);
@@ -63,6 +63,20 @@ describe('Mitteilungen: Was ist neu?', () => {
     const fresh = freshFrom(prev, next, 'b', '2026-10-26', 6 * HOUR, NOW);
     expect(fresh.hearts).toBe(3);
     expect(fresh.coupons.map((c) => c.id)).toEqual(['c1']);
+  });
+});
+
+describe('Mitteilungen: Einstellung', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sind nach „Alles löschen“ aus, auch wenn das Handy sie noch erlaubt – sonst entsteht gleich ein neues Push-Abo', () => {
+    vi.stubGlobal('window', { Notification: {} });
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    vi.stubGlobal('navigator', { serviceWorker: {}, userAgent: '' });
+    actions.joinAs('a', emptyData());
+    expect(notifyActive()).toBe(true);
+    actions.resetAll();
+    expect(notifyActive()).toBe(false);
   });
 });
 

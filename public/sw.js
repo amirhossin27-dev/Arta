@@ -1,9 +1,16 @@
 // Arta Service Worker: App-Shell offline verfügbar machen und Mitteilungen anzeigen.
 const CACHE = 'arta-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png'];
+const SHELL = ['./manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(SHELL))
+      .then(() => fetch('./index.html', { cache: 'no-cache' }))
+      .then((res) => (res.ok ? keepShell(res) : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -25,7 +32,7 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((res) => {
           if (res.ok) {
-            keepShell(res.clone()).catch(() => undefined);
+            event.waitUntil(keepShell(res.clone()).catch(() => undefined));
             return res;
           }
           // Fehlerseite (z. B. GitHub kurz gestört): nicht merken und lieber die gespeicherte App zeigen.
@@ -55,16 +62,18 @@ self.addEventListener('fetch', (event) => {
 });
 
 /**
- * Neue Startseite für offline merken. Bringt sie eine neue App-Version mit, fliegen die Dateien der
- * alten Versionen aus dem Speicher – jede Version hat eigene Dateinamen, sonst wächst er ewig.
+ * Startseite für offline merken – aber erst, wenn auch alle ihre Dateien da sind. Bricht das Laden im
+ * Funkloch ab, bleibt die vorige Version vollständig liegen und startet weiter. Danach fliegen die
+ * Dateien der alten Versionen raus: Jede Version hat eigene Dateinamen, sonst wächst der Speicher ewig.
  */
 async function keepShell(res) {
   const html = await res.clone().text();
   const cache = await caches.open(CACHE);
   const old = await cache.match('./index.html');
   const changed = !old || (await old.text()) !== html;
-  await cache.put('./index.html', res);
   const keep = new Set(html.match(/assets\/[\w.-]+/g));
+  await Promise.all([...keep].map(async (file) => (await cache.match(file)) || cache.add(file)));
+  await cache.put('./index.html', res);
   if (!changed || !keep.size) return;
   for (const req of await cache.keys()) {
     const path = new URL(req.url).pathname;

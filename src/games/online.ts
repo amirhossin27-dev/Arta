@@ -41,6 +41,8 @@ export interface ArcadeDoc {
   by: PersonId;
   at: number;
   m?: MatchDoc;
+  /** Diese Einladung vom Schatz passt gerade nicht (die eigene Partie in `m` bleibt davon unberührt). */
+  no?: string;
 }
 
 /** Einladungen verfallen nach einer Weile. */
@@ -53,10 +55,12 @@ export function readDoc(p: PersonId): ArcadeDoc | undefined {
   return d && typeof d === 'object' && d.v === 1 && d.by === p && (!d.m || GAME_BY_ID[d.m.game]) ? d : undefined;
 }
 
-function writeMine(fn: (m: MatchDoc | undefined) => MatchDoc | undefined): boolean {
+function writeMine(fn: (m: MatchDoc | undefined) => MatchDoc | undefined, declined?: string): boolean {
   const me = getDevice().me;
-  const m = fn(readDoc(me)?.m);
-  const doc: ArcadeDoc = { v: 1, by: me, at: Date.now(), ...(m ? { m } : {}) };
+  const cur = readDoc(me);
+  const m = fn(cur?.m);
+  const no = declined ?? cur?.no;
+  const doc: ArcadeDoc = { v: 1, by: me, at: Date.now(), ...(m ? { m } : {}), ...(no ? { no } : {}) };
   return sendChannel(chan(me), doc);
 }
 
@@ -107,7 +111,7 @@ export function matchView(mineDoc: ArcadeDoc | undefined, theirsDoc: ArcadeDoc |
     mine,
     theirs,
     together: !!theirs && !theirs.left && !theirs.declined && (iHost ? !!theirs.joined : true),
-    declined: !!theirs?.declined,
+    declined: !!theirs?.declined || theirsDoc?.no === mine.id,
     // Als Gast: Der Gastgeber hat die Partie beendet oder eine neue angefangen.
     left: !!theirs?.left || (!iHost && !theirs),
     round,
@@ -147,7 +151,7 @@ export function getArcade(): Arcade {
   const theirs = readDoc(other(me));
   const t = theirs?.m;
   const invite =
-    t && t.host === other(me) && !t.left && Date.now() - t.since < INVITE_TTL && mine?.m?.id !== t.id ? t : undefined;
+    t && t.host === other(me) && !t.left && Date.now() - t.since < INVITE_TTL && mine?.m?.id !== t.id && mine?.no !== t.id ? t : undefined;
   const value: Arcade = { mine, theirs, match: matchView(mine, theirs, me), invite };
   cached = { version, me, value };
   return value;
@@ -176,8 +180,9 @@ export function joinMatch(m: MatchDoc): boolean {
   return writeMine(() => ({ id: m.id, game: m.game, host: m.host, stake: m.stake, since: m.since, joined: true, ready: 0 }));
 }
 
+/** „Später“. Haben beide gleichzeitig eingeladen, bleibt die eigene Einladung dabei stehen. */
 export function declineMatch(m: MatchDoc) {
-  writeMine(() => ({ id: m.id, game: m.game, host: m.host, stake: m.stake, since: m.since, declined: true, ready: 0 }));
+  writeMine((own) => (own && !own.left && !own.declined ? own : { id: m.id, game: m.game, host: m.host, stake: m.stake, since: m.since, declined: true, ready: 0 }), m.id);
 }
 
 export function leaveMatch(id: string) {

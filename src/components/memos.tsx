@@ -17,7 +17,6 @@ import {
   MEMO_COLORS,
   MEMO_EMOJIS,
   MEMO_TEMPLATES,
-  memoIsEmpty,
   memoLabel,
   sortedMemos,
   templateById,
@@ -182,6 +181,9 @@ export function MemoSheet({ id, template, back, onClose }: { id?: string; templa
   const createdHere = useRef(!id);
   const latest = useRef<Fields>({ title, text, emoji, color });
   latest.current = { title, text, emoji, color };
+  // Ein Punkt, der noch im Eingabefeld steht.
+  const started = useRef('');
+  started.current = newItem;
 
   const flush = useCallback(() => {
     if (!dirty.current) return;
@@ -203,11 +205,7 @@ export function MemoSheet({ id, template, back, onClose }: { id?: string; templa
     return () => {
       document.removeEventListener('visibilitychange', onHide);
       flush();
-      const d = getData();
-      const m = d.memos[memoId];
-      if (!createdHere.current || !m || m.deleted) return;
-      if (memoIsEmpty(d, m)) actions.removeMemo(memoId);
-      else actions.announceMemo(memoId);
+      actions.finishMemo(memoId, { created: createdHere.current, item: started.current, fields: latest.current });
     };
   }, [flush, memoId]);
 

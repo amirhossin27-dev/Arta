@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COUPON_TEMPLATES, DATE_IDEAS, type DateCategory } from '../data/messages';
 import { dailyDateIdea } from '../lib/daily';
 import { formatDateTime } from '../lib/date';
 import { cls, usePeople, useToday } from '../lib/hooks';
 import { heartBurst, showLove } from '../lib/love';
 import { pickRandom } from '../lib/random';
-import { alive, heartsOn, notesFor, pendingSurprises } from '../lib/stats';
+import { alive, heartsOn, notesFor, pendingSurprises, unreadNotes } from '../lib/stats';
 import { actions, useData, useDevice } from '../lib/store';
 import { NoteComposer } from './notes';
 import { Chips, Empty, Segmented, Sheet } from './ui';
@@ -18,6 +18,12 @@ export function NotesSheet({ onClose }: { onClose: () => void }) {
   const [box, setBox] = useState<'inbox' | 'sent'>('inbox');
   const { inbox, sent } = notesFor(data, device.me);
   const surprises = pendingSurprises(data, device.me).length;
+
+  // Kamen sehr viele auf einmal, war nicht jede als Einblendung zu sehen – gelesen sind sie spätestens hier.
+  useEffect(() => {
+    if (box === 'inbox') actions.markNotesSeen(unreadNotes(data, device.me).map((n) => n.id));
+  }, [box, data.notes, device.me]);
+
   const list = box === 'inbox' ? inbox : sent;
   const today = useToday();
   const sentToday = heartsOn(data, today, me.id);

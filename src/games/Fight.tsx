@@ -515,7 +515,7 @@ export function Fight({ mode, p1, p2, starter, net, onEnd }: GameProps) {
       if (s.pkt) followNet(w, w.f[them], s.pkt, (now - s.pktAt) / 1000, dt);
       if (!ended.current && w.ph !== 'over' && s.heard && (now - s.heard) / 1000 > NET_TIMEOUT) {
         ended.current = true;
-        endRef.current({ winner: me });
+        endRef.current({ aborted: true });
         return;
       }
     }

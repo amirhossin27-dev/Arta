@@ -150,6 +150,40 @@ describe('Notizen bearbeiten', () => {
     commitData(emptyData());
   });
 
+  describe('beim Schließen', () => {
+    const fields = { title: '', text: '', emoji: '🧳', color: 'himmel' as const };
+    const texts = (id: string) => itemsOf(getData(), id).map((i) => i.text);
+
+    it('wird ein angefangener Punkt noch gespeichert', () => {
+      commitData(withMemos([memo('m')], [item('Zelt', 'm')]));
+      actions.finishMemo('m', { created: false, item: ' Schlafsack ', fields });
+      expect(texts('m')).toEqual(['Zelt', 'Schlafsack']);
+    });
+
+    it('legt ein angefangener Punkt auch eine neue Notiz an und sagt dem Schatz Bescheid', () => {
+      commitData(emptyData());
+      const sent: Sent[] = [];
+      const off = onSent((s) => sent.push(s));
+      actions.finishMemo('neu', { created: true, item: 'Schlafsack', fields });
+      off();
+      expect(texts('neu')).toEqual(['Schlafsack']);
+      expect(sent.map((s) => s.type)).toEqual(['memo']);
+    });
+
+    it('verschwindet eine neue Notiz, wenn sie leer geblieben ist', () => {
+      commitData(withMemos([memo('leer', { title: '' })]));
+      actions.finishMemo('leer', { created: true, item: '  ', fields });
+      expect(getData().memos.leer.deleted).toBe(true);
+    });
+
+    it('bekommt eine inzwischen gelöschte Notiz nichts mehr dazu', () => {
+      commitData(withMemos([memo('weg', { deleted: true })]));
+      actions.finishMemo('weg', { created: true, item: 'Zelt', fields });
+      expect(texts('weg')).toEqual([]);
+      expect(getData().memos.weg.deleted).toBe(true);
+    });
+  });
+
   it('merkt sich auf dem Gerät, bis wohin du eine Notiz gesehen hast', () => {
     commitData(withMemos([memo('s1')]));
     actions.markMemoSeen('s1', 500);

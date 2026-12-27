@@ -253,6 +253,8 @@ interface Race {
   course: Course;
   boxSeen: number[];
   winner: Side | null;
+  /** Online: Der andere ist seit Längerem nicht mehr zu hören – die Runde zählt nicht. */
+  lost: boolean;
   endIn: number;
   ended: boolean;
   netT: number;
@@ -320,6 +322,7 @@ export function Kart({ mode, p1, p2, starter, best, net, onEnd }: GameProps) {
       course,
       boxSeen: [...course.boxes],
       winner: null,
+      lost: false,
       endIn: 0,
       ended: false,
       netT: 0,
@@ -677,12 +680,14 @@ export function Kart({ mode, p1, p2, starter, best, net, onEnd }: GameProps) {
     }
     const mine = R.karts[me]!;
     const r = R.remote;
-    const silent = !r || (now - r.at) / 1000 > NET_TIMEOUT;
-    if (me === 'p1') {
-      const w = r ? decideOnline({ fin: mine.fin, el: R.t }, { fin: r.fin, el: r.el }) : null;
-      if (w) endRace(R, w);
-      else if (mine.fin !== null && silent) endRace(R, 'p1');
-    } else if (mine.fin !== null && silent) endRace(R, 'p2');
+    // Den Sieger bestimmt der Gastgeber, der Gast bekommt ihn mit dem nächsten Stand.
+    const w = me === 'p1' && r ? decideOnline({ fin: mine.fin, el: R.t }, { fin: r.fin, el: r.el }) : null;
+    if (w) return endRace(R, w);
+    // Im Ziel, aber vom anderen kommt nichts mehr: Dann weiß keiner, wer vorne war.
+    if (mine.fin !== null && (!r || (now - r.at) / 1000 > NET_TIMEOUT)) {
+      R.lost = true;
+      endRace(R, null);
+    }
   };
 
   const finish = (R: Race) => {
@@ -691,7 +696,7 @@ export function Kart({ mode, p1, p2, starter, best, net, onEnd }: GameProps) {
     engine.current?.stop();
     engine.current = null;
     if (solo) endRef.current({ score: Math.round((R.karts.p1!.fin ?? R.t) * 10) / 10 });
-    else endRef.current({ winner: R.winner ?? 'draw' });
+    else endRef.current(R.lost ? { aborted: true } : { winner: R.winner ?? 'draw' });
   };
 
   useLoop((dt) => {
