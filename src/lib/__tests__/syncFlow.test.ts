@@ -114,7 +114,7 @@ describe('Sync-Link: alte Links', () => {
   });
 });
 
-describe('Live-Sync: alte Geräte im Raum', () => {
+describe('Live-Sync im Raum', () => {
   /** Kims Handy startet den Live-Sync und bekommt den ganzen Raum geschickt. */
   async function openRoom(nodes: (p: Phone, key: CryptoKey) => Promise<Record<string, unknown>>) {
     const streams: { listeners: Record<string, (e: { data: string }) => void> }[] = [];
@@ -137,8 +137,10 @@ describe('Live-Sync: alte Geräte im Raum', () => {
       calls.push(`${init?.method ?? 'GET'} ${url.replace(/^.*\/([^/]+)\.json.*$/, '$1')}`);
       return { ok: true, status: 200 };
     });
-    vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => {} });
-    vi.stubGlobal('window', { addEventListener: () => {}, setTimeout, clearTimeout, innerWidth: 390, innerHeight: 800 });
+    const on: Record<string, () => void> = {};
+    const doc = { visibilityState: 'visible', addEventListener: (type: string, fn: () => void) => (on[type] = fn) };
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', { addEventListener: (type: string, fn: () => void) => (on[type] = fn), setTimeout, clearTimeout, innerWidth: 390, innerHeight: 800 });
     vi.stubGlobal('navigator', { onLine: true });
     const p = await phone();
     p.actions.joinAs('a', kimAndAlex(p));
@@ -150,13 +152,23 @@ describe('Live-Sync: alte Geräte im Raum', () => {
     streams[0].listeners.put({ data: JSON.stringify({ path: '/', data }) });
     // Alex' aktueller Stand kommt zuletzt an – danach ist auch der alte Stand verarbeitet.
     await vi.waitFor(() => expect(p.getData().memos.neu).toBeDefined());
-    return { p, calls };
+    /** Das Netz fällt aus oder kommt wieder. */
+    const network = (up: boolean) => {
+      vi.stubGlobal('navigator', { onLine: up });
+      on[up ? 'online' : 'offline']();
+    };
+    const answer = (k: number) => streams[k].listeners.put({ data: JSON.stringify({ path: '/', data }) });
+    const show = (visible: boolean) => {
+      doc.visibilityState = visible ? 'visible' : 'hidden';
+      on.visibilitychange();
+    };
+    return { p, calls, streams, network, answer, show };
   }
 
   const state = (p: Phone, key: CryptoKey, from: 'a' | 'b', device: string, days: number, id: string) =>
     p.seal({ ...p.buildPayload(kimAndAlex(p, { memos: { [id]: memo(id, Date.now() - days * DAY) } }), from, device, '2026-12-27'), at: Date.now() - days * DAY }, key);
 
-  it('bringen Gelöschtes nicht zurück, auch wenn die Löschung schon vergessen ist', async () => {
+  it('alte Geräte bringen Gelöschtes nicht zurück, auch wenn die Löschung schon vergessen ist', async () => {
     const { p } = await openRoom(async (p, key) => ({
       'alt-safari': await state(p, key, 'a', 'alt-safari', 100, 'geloescht'),
       'handy-alex': await state(p, key, 'b', 'handy-alex', 1, 'neu'),
@@ -164,7 +176,7 @@ describe('Live-Sync: alte Geräte im Raum', () => {
     expect(p.getData().memos.geloescht).toBeUndefined();
   });
 
-  it('werden aufgeräumt – aber nur die eigenen, nicht die vom Schatz', async () => {
+  it('alte Geräte werden aufgeräumt – aber nur die eigenen, nicht die vom Schatz', async () => {
     const { calls } = await openRoom(async (p, key) => ({
       'alt-safari': await state(p, key, 'a', 'alt-safari', 100, 'x'),
       'alex-frueher': await state(p, key, 'b', 'alex-frueher', 100, 'y'),
@@ -173,5 +185,29 @@ describe('Live-Sync: alte Geräte im Raum', () => {
     await vi.waitFor(() => expect(calls).toContain('DELETE alt-safari'));
     expect(calls).not.toContain('DELETE alex-frueher');
     expect(calls).not.toContain('DELETE handy-alex');
+  });
+
+  it('ist nach einem kurzen Funkloch wieder „online“, auch wenn die alte Verbindung nie abgerissen ist', async () => {
+    const { p, streams, network, answer } = await openRoom(async (p, key) => ({ 'handy-alex': await state(p, key, 'b', 'handy-alex', 1, 'neu') }));
+    expect(p.getLiveStatus().state).toBe('online');
+    network(false);
+    expect(p.getLiveStatus().state).toBe('offline');
+    network(true);
+    expect(p.getLiveStatus().state).toBe('connecting');
+    expect(streams).toHaveLength(2);
+    answer(1);
+    expect(p.getLiveStatus().state).toBe('online');
+  });
+
+  it('verbindet sich neu, wenn das Netz im Hintergrund wiederkam', async () => {
+    const { p, streams, network, answer, show } = await openRoom(async (p, key) => ({ 'handy-alex': await state(p, key, 'b', 'handy-alex', 1, 'neu') }));
+    p.setKeepAliveHidden(() => true);
+    show(false);
+    network(false);
+    network(true);
+    show(true);
+    expect(streams).toHaveLength(2);
+    answer(1);
+    expect(p.getLiveStatus().state).toBe('online');
   });
 });

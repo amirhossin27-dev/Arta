@@ -96,6 +96,21 @@ export const KI_PLAYER: Player = { name: 'KI', emoji: '🤖', color: CPU_COLOR, 
 
 type Phase = 'lobby' | 'invite' | 'play' | 'result';
 
+/**
+ * Eine gespielte Runde. Viele Spiele melden ihr Ende erst nach einer kurzen Pause. Ist die Runde dann
+ * schon verlassen, gilt das nicht mehr – sonst würde es die nächste Runde mittendrin beenden.
+ */
+function GameRun({ Game, onEnd, ...props }: GameProps & { Game: ComponentType<GameProps> }) {
+  const running = useRef(false);
+  useEffect(() => {
+    running.current = true;
+    return () => {
+      running.current = false;
+    };
+  }, []);
+  return <Game {...props} onEnd={(o) => running.current && onEnd(o)} />;
+}
+
 interface RoundResult {
   emoji: string;
   title: string;
@@ -359,7 +374,7 @@ export function GameScreen({ id, join, onClose }: { id: GameId; join?: string; o
     if (activeStake !== null && !stakePaid.current) {
       const st = STAKES[activeStake];
       if (counts) actions.addCoupon(st.title, st.emoji, personOf(otherSide(winner)));
-      stakeText = `${l.name} schenkt ${w.name}: ${st.emoji} „${st.title}“ – liegt jetzt bei den Gutscheinen im Liebe-Tab.`;
+      stakeText = `${l.name} schenkt ${w.name}: ${st.emoji} „${st.title}“ – liegt jetzt bei euren Gutscheinen unter „Wir“.`;
       stakePaid.current = true;
       if (!online) setStake(null);
     }
@@ -405,8 +420,13 @@ export function GameScreen({ id, join, onClose }: { id: GameId; join?: string; o
     };
   };
 
+  const finishAborted = (): RoundResult => {
+    sfx.draw();
+    return { emoji: '📡', title: 'Verbindung verloren', text: 'Diese Runde zählt für keinen von euch. Seid ihr beide wieder online, spielt sie einfach nochmal! 💞' };
+  };
+
   const finish = (o: GameOutcome) => {
-    setResult('winner' in o ? finishDuel(o.winner) : finishSolo(o.score, o.failed));
+    setResult('aborted' in o ? finishAborted() : 'winner' in o ? finishDuel(o.winner) : finishSolo(o.score, o.failed));
     setPhase('result');
   };
 
@@ -538,7 +558,8 @@ export function GameScreen({ id, join, onClose }: { id: GameId; join?: string; o
       {(phase === 'play' || phase === 'result') && (
         <div className="game-stage">
           {canMount && (
-            <Game
+            <GameRun
+              Game={Game}
               key={`${round}-${mode}-${soloId}-${matchId ?? ''}`}
               mode={mode}
               p1={p1}

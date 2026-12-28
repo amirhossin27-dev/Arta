@@ -6,6 +6,7 @@ import { cls, usePeople } from '../lib/hooks';
 import { leaveRoom, liveAvailable, useLive, useLiveStatus, type LiveStatus } from '../lib/live';
 import { heartBurst, showLove } from '../lib/love';
 import { ACTIVITY_LABEL, suggestKcalGoal, type Activity, type Sex } from '../lib/nutrition';
+import { resetPhone } from '../lib/reset';
 import { actions, useData, useDevice } from '../lib/store';
 import { applySync, createShareText, joinWith, summarize, type ApplyResult } from '../lib/syncFlow';
 import { other, type Person, type PersonId, type PopupFreq } from '../lib/types';
@@ -638,7 +639,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               <button
                 className="btn danger"
                 onClick={() => {
-                  actions.resetAll();
+                  resetPhone();
                   onClose();
                 }}
               >

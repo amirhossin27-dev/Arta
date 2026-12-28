@@ -110,8 +110,8 @@ export function notifySupport(): NotifySupport {
 
 const permission = (): NotificationPermission => (typeof Notification !== 'undefined' ? Notification.permission : 'denied');
 
-/** Mitteilungen sind gewünscht und erlaubt. */
-export const notifyActive = () => getDevice().notify !== false && notifySupport() === 'ok' && permission() === 'granted';
+/** Mitteilungen sind gewünscht und erlaubt (und Arta ist auf diesem Handy eingerichtet). */
+export const notifyActive = () => getDevice().onboarded && getDevice().notify !== false && notifySupport() === 'ok' && permission() === 'granted';
 
 /** Push bei geschlossener App ist möglich (Relay eingerichtet, Browser kann Push). */
 export const pushPossible = () => !!PUSH_RELAY_URL && typeof window !== 'undefined' && 'PushManager' in window;

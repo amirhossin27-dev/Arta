@@ -1,4 +1,5 @@
 import { uid } from './random';
+import type { LoveNote } from './types';
 
 export interface LovePopup {
   id: string;
@@ -9,6 +10,32 @@ export interface LovePopup {
   /** Große Einblendung in der Mitte, sonst kleiner Toast oben. Ton „party“ bringt Konfetti. */
   big?: boolean;
   duration?: number;
+  /** Vom Schatz geschrieben: kommt auch dann noch, wenn schon viele Einblendungen warten. */
+  keep?: boolean;
+}
+
+/** So viele Einblendungen warten höchstens hintereinander. */
+const MAX_WAITING = 5;
+
+/** Einblendung hinten anstellen. Warten schon viele, fallen kleine Grüße weg – nie etwas vom Schatz. */
+export function queuePopup(queue: LovePopup[], popup: LovePopup): LovePopup[] {
+  return queue.length >= MAX_WAITING && !popup.keep ? queue : [...queue, popup];
+}
+
+/**
+ * Einblendungen für neue Botschaften. Sind es sehr viele, sagt die letzte, wie viele noch warten.
+ * `shown`: die IDs, deren Text wirklich zu sehen ist – nur die gelten als gelesen.
+ */
+export function noteMoments(notes: LoveNote[], partner: string): { popups: Omit<LovePopup, 'id'>[]; shown: string[] } {
+  const now = notes.length > MAX_WAITING ? notes.slice(0, MAX_WAITING - 1) : notes;
+  const popups = now.map((n): Omit<LovePopup, 'id'> =>
+    n.kind === 'cheer'
+      ? { emoji: '📣', title: `${partner} feuert dich an!`, text: n.text, tone: 'sport', keep: true }
+      : { emoji: '💌', title: `Botschaft von ${partner}`, text: n.text, tone: 'love', big: notes.length === 1, keep: true },
+  );
+  const more = notes.length - now.length;
+  if (more) popups.push({ emoji: '💌', title: `${more} weitere Botschaften von ${partner}`, text: 'Du findest sie unter „Wir“ bei euren Botschaften.', tone: 'love', keep: true });
+  return { popups, shown: now.map((n) => n.id) };
 }
 
 export type LoveEvent =

@@ -217,12 +217,4 @@ export function keepDraft(key: string, stored?: StoredDraft) {
   }
 }
 
-export function forgetDrafts() {
-  try {
-    globalThis.localStorage?.removeItem(DRAFT_KEY);
-  } catch {
-    // siehe oben
-  }
-}
-
 export const recipesText = (n: number) => `${n} neue${n === 1 ? 's Rezept' : ' Rezepte'} 📖`;
